@@ -5,7 +5,6 @@ import type { IAppState } from "./interfaces/IAppState";
 import useWebSocketLogSourceEffect from "./hooks/useWebSocketLogSourceEffect";
 import { LogsAppDispatchContext } from "./hooks/useLogsAppDispatchContext";
 import { LogsAppStateContext } from "./hooks/useLogsAppStateContext";
-import { enableMapSet } from "immer";
 
 export const initialState: IAppState = {
   logs: [],
@@ -28,7 +27,6 @@ export const LogsAppProvider: FunctionComponent<
   PropsWithChildren<ILogsAppProviderProps>
 > = ({ children, logWebSocketSourceUrl }) => {
   const [state, dispatch] = useImmerReducer(logsAppReducer, initialState);
-  enableMapSet();
 
   useWebSocketLogSourceEffect(logWebSocketSourceUrl, dispatch);
 

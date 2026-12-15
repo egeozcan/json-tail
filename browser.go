@@ -5,16 +5,23 @@ import (
 	"runtime"
 )
 
+// openURL opens a URL for the user; tests replace it.
+var openURL = openBrowser
+
 // openBrowser opens url in the user's default browser.
 func openBrowser(url string) error {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
+	args := browserCommand(runtime.GOOS, url)
+	return exec.Command(args[0], args[1:]...).Start()
+}
+
+// browserCommand returns the command that opens url on the given OS.
+func browserCommand(goos, url string) []string {
+	switch goos {
 	case "darwin":
-		cmd = exec.Command("open", url)
+		return []string{"open", url}
 	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+		return []string{"rundll32", "url.dll,FileProtocolHandler", url}
 	default:
-		cmd = exec.Command("xdg-open", url)
+		return []string{"xdg-open", url}
 	}
-	return cmd.Start()
 }

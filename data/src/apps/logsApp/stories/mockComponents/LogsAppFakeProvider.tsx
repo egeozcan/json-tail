@@ -6,7 +6,6 @@ import { LogsAppStateContext } from "../../hooks/useLogsAppStateContext";
 import type { ILogsAppProviderProps } from "../../LogsAppProvider";
 import { initialState } from "../../LogsAppProvider";
 import { useFakeLogSourceEffect } from "../mockHooks/useFakeLogSourceEffect";
-import { enableMapSet } from "immer";
 
 export const LogsAppFakeProvider: FunctionComponent<
   PropsWithChildren<ILogsAppProviderProps>
@@ -15,7 +14,6 @@ export const LogsAppFakeProvider: FunctionComponent<
     ...initialState,
     host: "",
   });
-  enableMapSet();
 
   useFakeLogSourceEffect(dispatch);
 

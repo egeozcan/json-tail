@@ -2,11 +2,11 @@ import { useEffect, type Dispatch } from "react";
 import { createLog } from "../../actionCreators/createLog";
 import type { AppAction } from "../../interfaces/IAppAction";
 
-const fakeData = [
-  require("../example-data/topping.json"),
-  require("../example-data/atlassian.json"),
-  require("../example-data/weird.json")
-];
+import topping from "../example-data/topping.json";
+import atlassian from "../example-data/atlassian.json";
+import weird from "../example-data/weird.json";
+
+const fakeData: unknown[] = [topping, atlassian, weird];
 
 export function useFakeLogSourceEffect(dispatch: Dispatch<AppAction>) {
   useEffect(() => {

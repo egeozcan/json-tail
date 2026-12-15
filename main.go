@@ -90,7 +90,7 @@ func run(ctx context.Context, args []string, onListening func(url string)) error
 	}
 
 	if *open {
-		if err := openBrowser(url); err != nil {
+		if err := openURL(url); err != nil {
 			slog.Warn("could not open a browser; open the URL yourself", "url", url, "err", err)
 		}
 	}

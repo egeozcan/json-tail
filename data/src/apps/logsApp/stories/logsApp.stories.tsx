@@ -2,19 +2,21 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Log } from "../components/log/Log";
 import { LogStatus } from "../components/log/enums/LogStatus";
 import { FakeLogsApp } from "./FakeLogsApp";
+import topping from "./example-data/topping.json";
+import atlassian from "./example-data/atlassian.json";
 
 const toppingsLog = {
-  data: require("./example-data/topping.json"),
+  data: topping,
   id: Math.random(),
   status: LogStatus.Shown,
-  time: new Date()
+  time: new Date(),
 };
 
 const atlassianLog = {
-  data: require("./example-data/atlassian.json"),
+  data: atlassian,
   id: Math.random(),
   status: LogStatus.Shown,
-  time: new Date()
+  time: new Date(),
 };
 
 const meta: Meta<typeof Log> = {

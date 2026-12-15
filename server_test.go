@@ -158,12 +158,15 @@ func TestRejectsBadRequests(t *testing.T) {
 		path, body string
 		want       int
 	}{
-		"invalid JSON":       {"/addFile", `{`, http.StatusBadRequest},
-		"missing path":       {"/addFile", `{}`, http.StatusBadRequest},
-		"missing file":       {"/addFile", `{"path":"/does/not/exist.log"}`, http.StatusUnprocessableEntity},
-		"remove not tailed":  {"/removeFile", `{"path":"/nope"}`, http.StatusNotFound},
-		"delete missing id":  {"/delete", `{}`, http.StatusBadRequest},
-		"delete unknown log": {"/delete", `{"id":"nope"}`, http.StatusNotFound},
+		"invalid JSON":        {"/addFile", `{`, http.StatusBadRequest},
+		"missing path":        {"/addFile", `{}`, http.StatusBadRequest},
+		"missing file":        {"/addFile", `{"path":"/does/not/exist.log"}`, http.StatusUnprocessableEntity},
+		"remove not tailed":   {"/removeFile", `{"path":"/nope"}`, http.StatusNotFound},
+		"delete missing id":   {"/delete", `{}`, http.StatusBadRequest},
+		"delete unknown log":  {"/delete", `{"id":"nope"}`, http.StatusNotFound},
+		"remove invalid JSON": {"/removeFile", `nope`, http.StatusBadRequest},
+		"remove missing path": {"/removeFile", `{}`, http.StatusBadRequest},
+		"upload invalid JSON": {"/log", `nope`, http.StatusBadRequest},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

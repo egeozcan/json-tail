@@ -6,6 +6,10 @@ import { TableDisplayDispatchContext } from "./hooks/useTableDisplayDispatchCont
 import { TableDisplayStateContext } from "./hooks/useTableDisplayStateContext";
 import type { ITableDisplayState } from "./interfaces/ITableDisplayState";
 import { TableDisplayRenderTypes } from "./enums/TableDisplayRenderTypes";
+import { enableMapSet } from "immer";
+
+// The state below holds a Map, which Immer only supports with this plugin.
+enableMapSet();
 
 export interface ITableDisplayProviderProps {
   maxLevel: number;
