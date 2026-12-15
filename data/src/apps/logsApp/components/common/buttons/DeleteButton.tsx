@@ -9,5 +9,7 @@ export interface DeleteButtonProps {
 export const DeleteButton: FunctionComponent<
   PropsWithChildren<DeleteButtonProps>
 > = ({ onClick }) => (
-  <ButtonWrapper onClick={onClick}>{deleteIcon}</ButtonWrapper>
+  <ButtonWrapper onClick={onClick} label="Delete log">
+    {deleteIcon}
+  </ButtonWrapper>
 );

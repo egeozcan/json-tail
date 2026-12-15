@@ -12,5 +12,9 @@ export const DownloadButton: FunctionComponent<
 > = ({ getUrl }) => {
   const callback = useCallback(() => window.open(getUrl()), [getUrl]);
 
-  return <ButtonWrapper onClick={callback}>{downloadIcon}</ButtonWrapper>;
+  return (
+    <ButtonWrapper onClick={callback} label="Download log">
+      {downloadIcon}
+    </ButtonWrapper>
+  );
 };

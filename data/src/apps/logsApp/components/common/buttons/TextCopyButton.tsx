@@ -9,7 +9,10 @@ export interface TextCopyButtonProps {
 export const TextCopyButton: FunctionComponent<
   PropsWithChildren<TextCopyButtonProps>
 > = ({ getCopyString }) => (
-  <ButtonWrapper onClick={() => navigator.clipboard.writeText(getCopyString())}>
+  <ButtonWrapper
+    label="Copy log"
+    onClick={() => navigator.clipboard.writeText(getCopyString())}
+  >
     {copyIcon}
   </ButtonWrapper>
 );

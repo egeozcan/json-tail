@@ -6,7 +6,9 @@ export interface IRowContainerProps {
 }
 
 // language=LESS
-export const RowContainer = styled.div<IRowContainerProps>`
+export const RowContainer = styled.div.withConfig({
+  shouldForwardProp: (prop) => prop !== "vertical" && prop !== "expandChild",
+})<IRowContainerProps>`
   & {
     display: flex;
     margin-bottom: 10px;

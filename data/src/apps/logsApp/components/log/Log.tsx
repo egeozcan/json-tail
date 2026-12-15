@@ -47,7 +47,10 @@ export const Log: FunctionComponent<PropsWithChildren<ILogProps>> = ({
   const title = `${log.time.toISOString()} ${titleSelector(data)}`;
 
   const toggleButton = toggleState ? (
-    <ButtonWrapper onClick={toggleState}>
+    <ButtonWrapper
+      onClick={toggleState}
+      label={logIsShown ? "Collapse log" : "Expand log"}
+    >
       {logIsShown ? minusIcon : plusIcon}
     </ButtonWrapper>
   ) : null;

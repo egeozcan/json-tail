@@ -17,6 +17,7 @@ export const LogCreateForm: FunctionComponent<ILogFormProps> = () => {
   return (
     <InputWrapper>
       <textarea
+        aria-label="Log to add"
         placeholder={"Paste JSON Here"}
         value={text}
         onChange={changeHandler}

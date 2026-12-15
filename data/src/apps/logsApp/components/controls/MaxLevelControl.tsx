@@ -14,8 +14,9 @@ export const MaxLevelControl: FunctionComponent<
 > = ({ onChangeLevel, currentLevel }) => {
   return (
     <>
-      <span>Max Level:</span>
+      <label htmlFor="max-level">Max Level:</label>
       <select
+        id="max-level"
         value={currentLevel}
         onChange={(e) => onChangeLevel(parseInt(e.target.value))}
       >
@@ -34,7 +35,7 @@ export const ConnectedMaxLevelControl: FunctionComponent = () => {
   const dispatch = useLogsAppDispatchContext();
   const onChange = useCallback(
     (newLevel: number) => dispatch(changeLevel(newLevel)),
-    [dispatch]
+    [dispatch],
   );
 
   return (

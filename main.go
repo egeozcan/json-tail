@@ -27,28 +27,38 @@ func (f *fileList) String() string     { return strings.Join(*f, ", ") }
 func (f *fileList) Set(v string) error { *f = append(*f, v); return nil }
 
 func main() {
-	if err := run(); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	err := run(ctx, os.Args[1:], nil)
+	if errors.Is(err, flag.ErrHelp) {
+		return
+	}
+	if err != nil {
 		slog.Error(err.Error())
 		os.Exit(1)
 	}
 }
 
-func run() error {
+// run starts json-tail with the given command-line arguments and serves
+// until ctx is cancelled. onListening, if set, is called with the UI's URL
+// once the server accepts connections.
+func run(ctx context.Context, args []string, onListening func(url string)) error {
+	flags := flag.NewFlagSet("json-tail", flag.ContinueOnError)
 	var files fileList
-	flag.Var(&files, "file", "a file to tail (can be repeated)")
-	host := flag.String("host", "localhost", "the interface to listen on; anything else exposes your files to the network")
-	port := flag.String("port", "8080", "the port")
-	usePolling := flag.Bool("usePolling", true, "use polling to detect changes")
-	open := flag.Bool("openBrowser", true, "open the UI in the default browser")
-	flag.Parse()
+	flags.Var(&files, "file", "a file to tail (can be repeated)")
+	host := flags.String("host", "localhost", "the interface to listen on; anything else exposes your files to the network")
+	port := flags.String("port", "8080", "the port")
+	usePolling := flags.Bool("usePolling", true, "use polling to detect changes")
+	open := flags.Bool("openBrowser", true, "open the UI in the default browser")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
 
 	static, err := fs.Sub(dataDir, "data/dist")
 	if err != nil {
 		return err
 	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	srv := newServer(*usePolling)
 	defer srv.stopAll()
@@ -75,6 +85,9 @@ func run() error {
 
 	url := "http://" + listener.Addr().String()
 	slog.Info("json-tail is running; press Ctrl+C to stop", "url", url, "usePolling", *usePolling)
+	if onListening != nil {
+		onListening(url)
+	}
 
 	if *open {
 		if err := openBrowser(url); err != nil {

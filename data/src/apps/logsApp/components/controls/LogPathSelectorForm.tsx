@@ -27,7 +27,12 @@ export const LogPathSelectorForm: FunctionComponent<ILofFormProps> = () => {
   return (
     <InputWrapper>
       <form onSubmit={setPath}>
-        <input value={text} onChange={changeHandler} />
+        <input
+          aria-label="JSONPath filter"
+          placeholder="$.path.to.value"
+          value={text}
+          onChange={changeHandler}
+        />
         <input type={"submit"} value={"set path"} onClick={setPath} />
       </form>
     </InputWrapper>

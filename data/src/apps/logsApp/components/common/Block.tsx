@@ -12,32 +12,44 @@ export interface IRowColumnProps {
 
 export enum CursorType {
   Normal,
-  Pointer
+  Pointer,
 }
 
 export enum BackgroundType {
   Dark,
-  Light
+  Light,
 }
 
 export enum Size {
   Contract,
-  Expand
+  Expand,
 }
 
 // language=LESS
-export const Block = styled.div<IRowColumnProps>`
+const styleProps = new Set<string>([
+  "selectable",
+  "useEllipsis",
+  "cursor",
+  "background",
+  "size",
+  "float",
+  "noPadding",
+]);
+
+export const Block = styled.div.withConfig({
+  shouldForwardProp: (prop) => !styleProps.has(prop),
+})<IRowColumnProps>`
   & {
-    user-select: ${props => (props.selectable ? "unset" : "none")};
-    cursor: ${props =>
+    user-select: ${(props) => (props.selectable ? "unset" : "none")};
+    cursor: ${(props) =>
       props.cursor === CursorType.Pointer ? "pointer" : null};
-    background: ${props =>
+    background: ${(props) =>
       props.background === BackgroundType.Dark ? "#eee" : "#fff"};
-    padding: ${props => (props.noPadding ? null : "5px")};
-    flex: ${props => (props.size === Size.Contract ? 0 : 1)};
+    padding: ${(props) => (props.noPadding ? null : "5px")};
+    flex: ${(props) => (props.size === Size.Contract ? 0 : 1)};
     white-space: nowrap;
-    overflow: ${props => (props.useEllipsis ? "hidden" : "unset")};
-    text-overflow: ${props => (props.useEllipsis ? "ellipsis" : "clip")};
-    float: ${props => (props.float ? "left" : "none")};
+    overflow: ${(props) => (props.useEllipsis ? "hidden" : "unset")};
+    text-overflow: ${(props) => (props.useEllipsis ? "ellipsis" : "clip")};
+    float: ${(props) => (props.float ? "left" : "none")};
   }
 `;

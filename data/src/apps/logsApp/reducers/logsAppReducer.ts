@@ -34,13 +34,13 @@ export function logsAppReducer(
       minMsg.status = action.data.status;
       return draft;
 
-    case AppActionTypes.Remove:
-      draft.logs.splice(
-        draft.logs.findIndex((m) => m.id === action.data.logId),
-        1,
-      );
-
+    case AppActionTypes.Remove: {
+      const index = draft.logs.findIndex((m) => m.id === action.data.logId);
+      if (index !== -1) {
+        draft.logs.splice(index, 1);
+      }
       return draft;
+    }
 
     case AppActionTypes.SetJsonPath:
       const path = action.data.path;

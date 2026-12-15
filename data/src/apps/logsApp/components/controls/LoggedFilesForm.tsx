@@ -43,6 +43,8 @@ export const LoggedFiles: FunctionComponent<ILoggedFilesControlProps> = () => {
     <InputWrapper>
       <form onSubmit={addFile}>
         <input
+          aria-label="File to tail"
+          placeholder="/path/to/file.log"
           value={path}
           style={{ flex: 1 }}
           onChange={changeHandler}
