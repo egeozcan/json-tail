@@ -1,47 +1,25 @@
 package main
 
 import (
-	gonanoid "github.com/matoous/go-nanoid/v2"
+	"log/slog"
 	"time"
+
+	gonanoid "github.com/matoous/go-nanoid/v2"
 )
 
-type anonymousMessage struct {
-	Text string `json:"data"`
-}
-
-type messageIdentifier struct {
-	Id string `json:"id"`
-}
-
-type fileIdentifier struct {
-	FilePath string `json:"path"`
-}
-
+// message is a single log line, as sent to the browser.
 type message struct {
-	messageIdentifier
-	anonymousMessage
-	fileIdentifier
-	Date time.Time `json:"date"`
+	ID       string    `json:"id"`
+	Text     string    `json:"data"`
+	FilePath string    `json:"path,omitempty"`
+	Date     time.Time `json:"date"`
 }
 
-func newMessageWithFileName(text string, fileName string) *message {
-	msg := newMessage(text)
-	msg.FilePath = fileName
-
-	return msg
-}
-
-func newMessage(text string) *message {
-	msg := message{}
-	msg.Text = text
-	msg.Date = time.Now()
-
+func newMessage(text, filePath string) *message {
 	id, err := gonanoid.New()
 	if err != nil {
-		return &msg
+		slog.Error("generating message id", "err", err)
 	}
 
-	msg.Id = id
-
-	return &msg
+	return &message{ID: id, Text: text, FilePath: filePath, Date: time.Now()}
 }

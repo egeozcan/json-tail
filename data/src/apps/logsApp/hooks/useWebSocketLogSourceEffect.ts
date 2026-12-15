@@ -1,64 +1,73 @@
 import { useEffect } from "react";
+import type { Dispatch } from "react";
 import { createLog } from "../actionCreators/createLog";
-import { AppAction } from "../interfaces/IAppAction";
+import type { AppAction } from "../interfaces/IAppAction";
 import { LogStatus } from "../components/log/enums/LogStatus";
 import { AppActionTypes } from "../enums/AppActionTypes";
+import { webSocketUrl } from "../../lib/webSocketUrl";
+
+interface ServerMessage {
+  id: number;
+  data: string;
+  path?: string;
+  date?: string;
+}
+
+function parseData(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
 
 export default function useWebSocketLogSourceEffect(
   logWebSocketSourceUrl: string,
-  dispatch: React.Dispatch<AppAction>
+  dispatch: Dispatch<AppAction>,
 ) {
   useEffect(() => {
     const conn = new WebSocket(logWebSocketSourceUrl);
 
-    conn.onmessage = function (evt) {
-      const messages = (<string>evt.data)
+    conn.onmessage = (evt: MessageEvent<string>) => {
+      const lines = evt.data
         .split("\n")
         .map((x) => x.trim())
         .filter((x) => x.length);
 
-      for (let i = 0; i < messages.length; i++) {
-        let log = messages[i];
-        const parsedLog = JSON.parse(log);
-
+      for (const line of lines) {
+        let message: ServerMessage;
         try {
-          parsedLog.data = JSON.parse(parsedLog.data);
-        } catch {
-          //no-op. todo: try parsing as other formats perhaps?
+          message = JSON.parse(line);
+        } catch (e) {
+          console.error("unreadable message from server", e);
+          continue;
         }
 
         dispatch(
           createLog(
-            parsedLog.data,
+            parseData(message.data),
             LogStatus.Minimized,
-            parsedLog.id,
-            parsedLog.time
-          )
+            message.id,
+            message.date ? new Date(message.date) : null,
+          ),
         );
       }
     };
 
-    return () => {
-      conn.close();
-    };
+    return () => conn.close();
   }, [dispatch, logWebSocketSourceUrl]);
 
   useEffect(() => {
-    const conn = new WebSocket("ws://" + document.location.host + "/state");
+    const conn = new WebSocket(webSocketUrl("/state"));
 
-    conn.onmessage = function (evt) {
+    conn.onmessage = (evt: MessageEvent<string>) => {
+      const files = JSON.parse(evt.data) as string[] | null;
       dispatch({
         type: AppActionTypes.SetFiles,
-        data: {
-          files: (JSON.parse(evt.data) as string[]).map((x: string) => ({
-            path: x,
-          })),
-        },
+        data: { files: (files ?? []).map((path) => ({ path })) },
       });
     };
 
-    return () => {
-      conn.close();
-    };
-  }, [dispatch, logWebSocketSourceUrl]);
+    return () => conn.close();
+  }, [dispatch]);
 }

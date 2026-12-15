@@ -1,48 +1,15 @@
-const execSync = require("child_process").execSync;
-const join = require("path").join;
+// Builds the React UI and embeds it into a single json-tail binary.
+// Usage: node build.js
+const { execSync } = require("node:child_process");
+const { join } = require("node:path");
 
-execSync("npm i", {
-  windowsHide: true,
-  cwd: join(__dirname, "./data"),
-  stdio: "inherit",
-  env: {
-    ...process.env,
-    NODE_ENV: process.argv[2] || "development",
-  },
-});
+const run = (command, cwd) =>
+  execSync(command, { cwd, stdio: "inherit", windowsHide: true });
 
-console.log("done installing modules");
+const dataDir = join(__dirname, "data");
 
-execSync("npx vite build", {
-  windowsHide: true,
-  cwd: join(__dirname, "./data"),
-  stdio: "inherit",
-  env: {
-    ...process.env,
-    NODE_ENV: process.argv[2] || "development",
-  },
-});
-
-console.log("vite build done");
-
-execSync("go get", {
-  windowsHide: true,
-  cwd: __dirname,
-  stdio: "inherit",
-});
-
-execSync('go-bindata-assetfs -prefix "data/"  data/dist/...', {
-  windowsHide: true,
-  cwd: __dirname,
-  stdio: "inherit",
-});
-
-console.log("bindata done");
-
-execSync('go build -ldflags="-H windowsgui"', {
-  windowsHide: true,
-  cwd: __dirname,
-  stdio: "inherit",
-});
+run("npm ci", dataDir);
+run("npm run build:client", dataDir);
+run("go build -trimpath -ldflags=-s", __dirname);
 
 console.log("build done");

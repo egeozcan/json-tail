@@ -1,12 +1,14 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+
+const backend = "http://localhost:8080";
+const httpRoutes = ["/download", "/delete", "/addFile", "/removeFile", "/log"];
 
 export default defineConfig({
   plugins: [react()],
-  root: ".",
   build: {
     outDir: "dist",
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         entryFileNames: "bundle.js",
         chunkFileNames: "[name].js",
@@ -15,19 +17,16 @@ export default defineConfig({
     },
   },
   server: {
+    // Forward API and websocket calls to the Go backend during `npm run dev`.
     proxy: {
-      "/tail": {
-        target: "ws://localhost:8080",
-        ws: true,
-      },
+      ...Object.fromEntries(httpRoutes.map((route) => [route, backend])),
+      "/tail": { target: backend, ws: true },
+      "/state": { target: backend, ws: true },
     },
   },
   test: {
     globals: true,
     environment: "jsdom",
-    include: [
-      "src/**/__tests__/**/*.{ts,tsx,js}",
-      "src/**/*.{spec,test}.{ts,tsx,js}",
-    ],
+    include: ["src/**/*.{spec,test}.{ts,tsx}"],
   },
 });

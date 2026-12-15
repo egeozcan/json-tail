@@ -1,0 +1,43 @@
+import { isValidJsonPath, queryNodes } from "./jsonPath";
+
+const data = {
+  store: {
+    book: [
+      { title: "A", price: 5 },
+      { title: "B", price: 15 },
+    ],
+  },
+};
+
+describe("queryNodes", () => {
+  it("returns values with their path arrays", () => {
+    expect(queryNodes(data, "$.store.book[*].title")).toEqual([
+      { path: ["$", "store", "book", 0, "title"], value: "A" },
+      { path: ["$", "store", "book", 1, "title"], value: "B" },
+    ]);
+  });
+
+  it("supports filter expressions", () => {
+    expect(
+      queryNodes(data, "$.store.book[?(@.price < 10)].title").map(
+        (n) => n.value,
+      ),
+    ).toEqual(["A"]);
+  });
+
+  it("returns an empty list when nothing matches", () => {
+    expect(queryNodes(data, "$.nope")).toEqual([]);
+  });
+});
+
+describe("isValidJsonPath", () => {
+  it("accepts valid paths", () => {
+    expect(isValidJsonPath("$.store.book[0]")).toBe(true);
+    expect(isValidJsonPath("$..title")).toBe(true);
+  });
+
+  it("rejects paths that do not start at the root", () => {
+    expect(isValidJsonPath("store.book")).toBe(false);
+    expect(isValidJsonPath("")).toBe(false);
+  });
+});

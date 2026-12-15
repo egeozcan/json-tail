@@ -5,7 +5,7 @@ import type { ILog } from "../../interfaces/ILog";
 import { RowContainer } from "../common/RowContainer";
 import { LogTitle } from "./styledComponents/LogTitle";
 import { TextCopyButton } from "../common/buttons/TextCopyButton";
-import { nodes } from "jsonpath";
+import { queryNodes } from "../../../lib/jsonPath/jsonPath";
 import { TableDisplay } from "../tableDisplay/TableDisplay";
 import { DownloadButton } from "../common/buttons/DownloadButton";
 import { ButtonWrapper } from "../common/buttons/ButtonWrapper";
@@ -26,7 +26,7 @@ export interface ILogProps {
 
 function getNodes(data: unknown, pathSelector: string) {
   try {
-    return nodes(data || {}, pathSelector);
+    return queryNodes(data || {}, pathSelector);
   } catch (e) {
     console.error(e);
     return data;

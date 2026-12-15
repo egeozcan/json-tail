@@ -5,7 +5,7 @@ import { useLogsAppDispatchContext } from "../../hooks/useLogsAppDispatchContext
 import type { ILog } from "../../interfaces/ILog";
 import { LogStatus } from "./enums/LogStatus";
 import { toggleLog } from "../../actionCreators/toggleLog";
-import { parse } from "jsonpath";
+import { isValidJsonPath } from "../../../lib/jsonPath/jsonPath";
 import { removeLog } from "../../actionCreators/removeLog";
 
 export interface ILogListProps {
@@ -50,11 +50,10 @@ export const ConnectedLogList: FunctionComponent = () => {
   let pathSelector: string | undefined;
 
   if (appState.pathSelector) {
-    try {
-      parse(appState.pathSelector);
+    if (isValidJsonPath(appState.pathSelector)) {
       pathSelector = appState.pathSelector;
-    } catch {
-      console.log("invalid path: " + appState.pathSelector);
+    } else {
+      console.warn("invalid path: " + appState.pathSelector);
     }
   }
 

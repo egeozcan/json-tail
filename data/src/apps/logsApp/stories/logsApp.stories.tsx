@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Log } from "../components/log/Log";
 import { LogStatus } from "../components/log/enums/LogStatus";
 import { FakeLogsApp } from "./FakeLogsApp";

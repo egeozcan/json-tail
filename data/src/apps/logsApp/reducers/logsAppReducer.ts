@@ -3,12 +3,12 @@ import type { AppAction } from "../interfaces/IAppAction";
 import { initialState } from "../LogsAppProvider";
 import type { IAppState } from "../interfaces/IAppState";
 import { AppActionTypes } from "../enums/AppActionTypes";
-import { parse } from "jsonpath";
+import { isValidJsonPath } from "../../lib/jsonPath/jsonPath";
 import type { ILog } from "../interfaces/ILog";
 
 export function logsAppReducer(
   draft: Draft<IAppState>,
-  action: AppAction
+  action: AppAction,
 ): IAppState {
   switch (action.type) {
     case AppActionTypes.Reset:
@@ -37,24 +37,14 @@ export function logsAppReducer(
     case AppActionTypes.Remove:
       draft.logs.splice(
         draft.logs.findIndex((m) => m.id === action.data.logId),
-        1
+        1,
       );
 
       return draft;
 
     case AppActionTypes.SetJsonPath:
       const path = action.data.path;
-      if (!path) {
-        draft.pathSelector = undefined;
-        return draft;
-      }
-      try {
-        parse(path);
-      } catch {
-        draft.pathSelector = undefined;
-        return draft;
-      }
-      draft.pathSelector = path;
+      draft.pathSelector = path && isValidJsonPath(path) ? path : undefined;
       return draft;
 
     case AppActionTypes.ChangeMaxLevel:
