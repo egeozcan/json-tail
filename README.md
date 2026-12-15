@@ -46,7 +46,7 @@ your browser cannot use it to read your files. Think twice before passing
 
 ## Development
 
-Requirements: Go 1.26+, Node.js 22.12+.
+Requirements: Go 1.26+, Node.js 22.22.2+, 24.15+ or 26+ (not 25).
 
     node build.js          # build the UI and the json-tail binary
 
