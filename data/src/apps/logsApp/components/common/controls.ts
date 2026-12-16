@@ -4,7 +4,7 @@ const field = css`
   height: 32px;
   padding: 0 10px;
   background: var(--surface);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius);
   min-width: 0;
 
@@ -52,16 +52,16 @@ export const Button = styled.button<IButtonProps>`
   height: 32px;
   padding: 0 12px;
   border-radius: var(--radius);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--field-border);
   background: var(--surface);
   white-space: nowrap;
   cursor: pointer;
 
   &:hover {
-    border-color: var(--muted);
+    border-color: var(--ink);
   }
 
-  &[aria-pressed="true"] {
+  &[aria-expanded="true"] {
     background: var(--accent-tint);
     border-color: var(--accent);
   }

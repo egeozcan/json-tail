@@ -14,4 +14,21 @@ export const StyledTd = styled.td`
   &.simpleRow {
     width: 100%;
   }
+
+  /* A key whose value is a nested object or array spans the full row. */
+  .subTable {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 4px;
+  }
+
+  .subTable > button {
+    order: -1;
+  }
+
+  .subTable > .key {
+    color: var(--muted);
+    font-weight: 500;
+  }
 `;

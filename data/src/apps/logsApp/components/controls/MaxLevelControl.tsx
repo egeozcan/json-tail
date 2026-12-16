@@ -11,6 +11,10 @@ const Field = styled.label`
   align-items: center;
   gap: 8px;
   color: var(--muted);
+
+  select {
+    color: var(--ink);
+  }
 `;
 
 export interface IMaxLevelControlProps {

@@ -3,6 +3,8 @@ import { useState } from "react";
 import styled from "styled-components";
 import { createLogInternal } from "../../actionCreators/createLog";
 import { Button, TextArea } from "../common/controls";
+import { announce } from "../../../lib/announce/announce";
+import { FieldError, FieldLabel } from "./fieldText";
 
 export interface ILogFormProps {
   id?: string;
@@ -12,21 +14,40 @@ const Form = styled.form`
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: 8px;
+  gap: 4px 8px;
+
+  ${FieldLabel}, ${FieldError} {
+    grid-column: 1 / -1;
+  }
 `;
 
-export const LogCreateForm: FunctionComponent<ILogFormProps> = ({ id }) => {
+export const LogCreateForm: FunctionComponent<ILogFormProps> = ({
+  id = "paste-log",
+}) => {
   const [text, setText] = useState("");
+  const [error, setError] = useState<string>();
 
   const addLog = (e: SubmitEvent) => {
     e.preventDefault();
-    createLogInternal(text);
+    setError(undefined);
+    createLogInternal(text)
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`the server answered ${response.status}`);
+        }
+        setText("");
+        announce("Log added");
+      })
+      .catch((err: Error) => setError(`Could not add the log: ${err.message}`));
   };
 
   return (
     <Form id={id} onSubmit={addLog}>
+      <FieldLabel htmlFor={`${id}-text`}>Log to add</FieldLabel>
       <TextArea
-        aria-label="Log to add"
+        id={`${id}-text`}
+        aria-invalid={error !== undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         placeholder='{"level":"info","msg":"pasted by hand"}'
         value={text}
         autoFocus
@@ -35,6 +56,11 @@ export const LogCreateForm: FunctionComponent<ILogFormProps> = ({ id }) => {
       <Button type="submit" $primary>
         Add log
       </Button>
+      {error ? (
+        <FieldError id={`${id}-error`} role="alert">
+          {error}
+        </FieldError>
+      ) : null}
     </Form>
   );
 };

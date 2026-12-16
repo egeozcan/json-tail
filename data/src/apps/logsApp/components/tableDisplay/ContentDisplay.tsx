@@ -15,7 +15,6 @@ interface IContentDisplayProps {
 }
 
 const ContentDisplayContainer = styled.span`
-  cursor: pointer;
   white-space: pre-wrap;
 
   &[data-type="number"] {
@@ -26,30 +25,43 @@ const ContentDisplayContainer = styled.span`
     color: var(--value-keyword);
   }
 
-  &.selected > .value {
+  .html-container {
+    display: inline-block;
+  }
+
+  /* Values are buttons that show their path, styled as plain text. */
+  button.value {
+    padding: 0;
+    border: 0;
     border-radius: 3px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    white-space: inherit;
+    cursor: pointer;
+  }
+
+  button.value[aria-pressed="true"] {
     background: var(--accent-tint);
     box-shadow: 0 0 0 2px var(--accent-tint);
     color: var(--accent);
   }
 
-  .html-container {
-    display: inline-block;
-  }
-
-  button {
+  button.render-switch {
     margin-left: 8px;
     padding: 0;
     border: 0;
     background: none;
     color: var(--accent);
     font: 12px var(--font-ui);
+    text-decoration: underline;
     cursor: pointer;
     opacity: 0;
   }
 
-  &:hover button,
-  button:focus-visible {
+  &:hover button.render-switch,
+  &:focus-within button.render-switch {
     opacity: 1;
   }
 `;
@@ -91,6 +103,7 @@ export const ContentDisplay: FunctionComponent<
   const switchButton = !allowHTML ? null : (
     <button
       type="button"
+      className="render-switch"
       onClick={(e) => {
         e.stopPropagation();
         switchRendering();
@@ -100,18 +113,28 @@ export const ContentDisplay: FunctionComponent<
     </button>
   );
 
-  const selected =
-    path.length > 0 && state.currentPath.join(",") === pathStr && allowHTML;
+  // Keys are plain text; clicking one is a mouse shortcut for its value.
+  if (!allowHTML) {
+    return (
+      <ContentDisplayContainer onClick={onClick}>
+        {String(content)}
+      </ContentDisplayContainer>
+    );
+  }
+
+  const selected = path.length > 0 && state.currentPath.join(",") === pathStr;
 
   return (
-    <ContentDisplayContainer
-      onClick={onClick}
-      title={title}
-      data-type={allowHTML ? valueType(content) : undefined}
-      className={selected ? "selected" : undefined}
-    >
+    <ContentDisplayContainer onClick={onClick} data-type={valueType(content)}>
       {!useHTMLRender ? (
-        <span className="value">{String(content)}</span>
+        <button
+          type="button"
+          className="value"
+          title={title}
+          aria-pressed={selected}
+        >
+          {String(content)}
+        </button>
       ) : (
         <div
           className={"html-container"}

@@ -3,13 +3,9 @@ import { ICellProps } from "./ICellProps";
 import { StyledTd } from "./styledComponents/StyledTd";
 
 export const Cell: FunctionComponent<PropsWithChildren<ICellProps>> = (
-  props
+  props,
 ) => (
-  <StyledTd
-    title={props.title}
-    colSpan={props.colspan || 1}
-    className={props.cssClass}
-  >
+  <StyledTd colSpan={props.colspan || 1} className={props.cssClass}>
     {props.children}
   </StyledTd>
 );

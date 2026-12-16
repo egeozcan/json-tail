@@ -16,6 +16,10 @@ const Stream = styled.main`
   background: var(--surface);
   overflow: hidden;
 
+  &:focus {
+    outline: none;
+  }
+
   & > .logContainer:last-child {
     border-bottom: 0;
   }
@@ -50,7 +54,12 @@ export const LogList: FunctionComponent<PropsWithChildren<ILogListProps>> = ({
   pathSelector,
   maxLevel,
 }) => (
-  <Stream className={"LogsContainer"}>
+  <Stream
+    id="logs"
+    className={"LogsContainer"}
+    tabIndex={-1}
+    aria-label={`Logs, ${logs.length} ${logs.length === 1 ? "line" : "lines"}`}
+  >
     {logs.length === 0 ? (
       <Empty>
         <strong>No log lines yet.</strong> New lines from the files you tail

@@ -40,13 +40,13 @@ export const ObjectDisplay: FunctionComponent<
           } else {
             return (
               <BaseRow
-                headerType={HeaderType.Single}
+                headerType={HeaderType.None}
                 colspan={2}
                 cssClass={"hasSubTable"}
                 key={key}
               >
                 <div className={"subTable"}>
-                  <ContentDisplay allowHTML={false} path={path} content={key} />
+                  <span className="key">{key}</span>
                   <InnerTableDisplay
                     displayObject={curElement}
                     path={currentPath}
@@ -58,6 +58,6 @@ export const ObjectDisplay: FunctionComponent<
         })}
       </BaseTable>
     ),
-    [obj]
+    [obj],
   );
 };

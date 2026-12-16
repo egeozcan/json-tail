@@ -7,6 +7,7 @@ export interface IButtonWrapperProps {
   label: string;
   className?: string;
   "aria-expanded"?: boolean;
+  "aria-describedby"?: string;
 }
 
 export const ButtonWrapper: FunctionComponent<
@@ -18,6 +19,7 @@ export const ButtonWrapper: FunctionComponent<
     title={label}
     className={className}
     aria-expanded={rest["aria-expanded"]}
+    aria-describedby={rest["aria-describedby"]}
     onClick={() => onClick()}
   >
     {children}

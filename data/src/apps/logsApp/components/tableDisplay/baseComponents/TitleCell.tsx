@@ -3,10 +3,10 @@ import { StyledTh } from "./styledComponents/StyledTh";
 import type { FunctionComponent, PropsWithChildren } from "react";
 
 export const TitleCell: FunctionComponent<PropsWithChildren<ICellProps>> = (
-  props
+  props,
 ) => (
   <StyledTh
-    title={props.title}
+    scope={props.scope}
     colSpan={props.colspan || 1}
     className={props.cssClass}
   >

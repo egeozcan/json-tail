@@ -1,5 +1,5 @@
 import type { FunctionComponent, PropsWithChildren } from "react";
-import { useMemo } from "react";
+import { useId, useMemo, useRef } from "react";
 import styled from "styled-components";
 import { LogStatus } from "./enums/LogStatus";
 import type { ILog } from "../../interfaces/ILog";
@@ -11,6 +11,7 @@ import { ButtonWrapper } from "../common/buttons/ButtonWrapper";
 import { chevronIcon } from "../common/icons/chevronIcon";
 import { DeleteButton } from "../common/buttons/DeleteButton";
 import { formatClock, severityOf } from "./logMeta";
+import { announce } from "../../../lib/announce/announce";
 
 export interface ILogProps {
   log: ILog;
@@ -30,33 +31,6 @@ function getNodes(data: unknown, pathSelector: string) {
     return data;
   }
 }
-
-const Row = styled.article`
-  display: grid;
-  grid-template-columns: 3px 92px 28px minmax(0, 1fr) auto;
-  align-items: start;
-  column-gap: 8px;
-  padding-right: 8px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--rule);
-
-  &:hover,
-  &:focus-within,
-  &.expanded {
-    .actions {
-      opacity: 1;
-    }
-  }
-
-  &.expanded {
-    background: var(--surface);
-    box-shadow: inset 0 1px 0 var(--rule-strong);
-  }
-
-  &.removing {
-    opacity: 0.5;
-  }
-`;
 
 const SeverityEdge = styled.span`
   align-self: stretch;
@@ -123,11 +97,62 @@ const Actions = styled.div`
   display: flex;
   gap: 2px;
   padding-top: 2px;
-  opacity: 0.35;
-  transition: opacity 120ms ease-out;
+`;
 
-  @media (hover: none) {
-    opacity: 1;
+const Row = styled.article`
+  display: grid;
+  grid-template-columns: 3px 92px 28px minmax(0, 1fr) auto;
+  grid-template-areas: "edge clock toggle body actions";
+  align-items: start;
+  column-gap: 8px;
+  padding-right: 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+
+  &.expanded {
+    background: var(--surface);
+    box-shadow: inset 0 1px 0 var(--rule-strong);
+  }
+
+  &.removing {
+    opacity: 0.5;
+  }
+
+  ${SeverityEdge} {
+    grid-area: edge;
+  }
+  ${Clock} {
+    grid-area: clock;
+  }
+  ${Toggle}, .toggle-slot {
+    grid-area: toggle;
+  }
+  ${Summary}, ${Detail} {
+    grid-area: body;
+  }
+  ${Actions} {
+    grid-area: actions;
+  }
+
+  /* On narrow screens and at high zoom the log text gets its own line. */
+  @media (max-width: 560px) {
+    grid-template-columns: 3px 92px 28px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "edge clock toggle . actions"
+      "edge body body body body";
+
+    ${Summary} {
+      padding-top: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+    }
+
+    ${Summary}, ${Detail} {
+      padding-left: 8px;
+    }
   }
 `;
 
@@ -143,6 +168,21 @@ export const Log: FunctionComponent<PropsWithChildren<ILogProps>> = ({
   const isUnloading = log.status === LogStatus.Unloading;
   const data = pathSelector ? getNodes(log.data || {}, pathSelector) : log.data;
   const severity = severityOf(log.data);
+  const id = useId();
+  const rowRef = useRef<HTMLElement>(null);
+
+  /** Before the row goes away, put focus where the keyboard user can go on. */
+  const moveFocusFromRow = () => {
+    const row = rowRef.current;
+    if (!row?.contains(document.activeElement)) {
+      return;
+    }
+    const neighbour = row.nextElementSibling ?? row.previousElementSibling;
+    const target =
+      neighbour?.querySelector<HTMLElement>("button") ??
+      row.closest<HTMLElement>("[tabindex='-1']");
+    target?.focus();
+  };
 
   const body = isUnloading ? (
     <Summary className="removing">Removing...</Summary>
@@ -151,7 +191,7 @@ export const Log: FunctionComponent<PropsWithChildren<ILogProps>> = ({
       <TableDisplay path={[]} maxLevel={maxLevel} displayObject={data} />
     </Detail>
   ) : (
-    <Summary className="logSummary" onClick={toggleState}>
+    <Summary id={`${id}-summary`} className="logSummary" onClick={toggleState}>
       {titleSelector(data)}
     </Summary>
   );
@@ -162,33 +202,51 @@ export const Log: FunctionComponent<PropsWithChildren<ILogProps>> = ({
     if (isUnloading) classes.push("removing");
 
     return (
-      <Row className={classes.join(" ")} key={log.id}>
-        <SeverityEdge data-severity={severity} />
-        <Clock dateTime={log.time.toISOString()} title={log.time.toISOString()}>
+      <Row
+        ref={rowRef}
+        className={classes.join(" ")}
+        key={log.id}
+        aria-labelledby={`${id}-time ${id}-severity`}
+      >
+        <SeverityEdge data-severity={severity} aria-hidden="true" />
+        <Clock
+          id={`${id}-time`}
+          dateTime={log.time.toISOString()}
+          title={log.time.toISOString()}
+        >
           {formatClock(log.time)}
         </Clock>
+        <span id={`${id}-severity`} className="visually-hidden">
+          {severity ? `${severity} log` : "log"}
+        </span>
         {toggleState && !isUnloading ? (
           <Toggle
             onClick={toggleState}
             label={logIsShown ? "Collapse log" : "Expand log"}
             aria-expanded={logIsShown}
+            aria-describedby={logIsShown ? undefined : `${id}-summary`}
           >
             {chevronIcon}
           </Toggle>
         ) : (
-          <span />
+          <span className="toggle-slot" />
         )}
         {body}
         <Actions className="actions">
           {isUnloading ? null : (
             <>
-              <TextCopyButton getCopyString={() => JSON.stringify(log.data)} />
+              <TextCopyButton
+                getCopyString={() => JSON.stringify(log.data)}
+                onCopied={() => announce("Log copied")}
+              />
               <DownloadButton getUrl={() => `/download?logId=${log.id}`} />
             </>
           )}
           <DeleteButton
             onClick={() => {
               if (!isUnloading) {
+                moveFocusFromRow();
+                announce("Log deleted");
                 setDeleted?.();
               }
             }}

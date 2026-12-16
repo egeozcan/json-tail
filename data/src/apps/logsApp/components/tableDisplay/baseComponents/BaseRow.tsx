@@ -19,10 +19,10 @@ interface IRowProps {
 }
 
 export const BaseRow: FunctionComponent<PropsWithChildren<IRowProps>> = (
-  props
+  props,
 ) => {
   return (
-    <StyledTr title={props.title} className={props.cssClass}>
+    <StyledTr className={props.cssClass}>
       {Children.map(props.children, (child, i) => {
         const isHeader =
           props.headerType === HeaderType.All ||
@@ -32,8 +32,14 @@ export const BaseRow: FunctionComponent<PropsWithChildren<IRowProps>> = (
 
         return (
           <MyCell
-            title={props.title}
             key={i}
+            scope={
+              !isHeader
+                ? undefined
+                : props.headerType === HeaderType.All
+                  ? "col"
+                  : "row"
+            }
             cssClass={props.cellCssClass}
             colspan={props.colspan}
           >

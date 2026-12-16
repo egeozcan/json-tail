@@ -192,4 +192,143 @@ describe("LogsApp", () => {
 
     expect(select.value).toBe("2");
   });
+
+  describe("accessibility", () => {
+    it("offers a skip link to the logs", () => {
+      renderApp();
+
+      const link = screen.getByRole("link", { name: "Skip to logs" });
+      expect(link.getAttribute("href")).toBe("#logs");
+      expect(document.getElementById("logs")).toBe(
+        screen.getByRole("main", { name: "Logs, 0 lines" }),
+      );
+    });
+
+    it("names each log row by its time and severity", () => {
+      renderApp();
+      sendLog("1", { level: "error", msg: "boom" });
+
+      const row = screen.getByRole("article");
+      const time = row.querySelector("time")!.textContent;
+      expect(row.getAttribute("aria-labelledby")).toBeTruthy();
+      expect(
+        row
+          .getAttribute("aria-labelledby")!
+          .split(" ")
+          .map((id) => document.getElementById(id)?.textContent)
+          .join(" "),
+      ).toBe(`${time} error log`);
+    });
+
+    it("explains an invalid JSONPath expression next to the field", () => {
+      renderApp();
+      const field = screen.getByLabelText("JSONPath filter");
+
+      fireEvent.change(field, { target: { value: "msg[" } });
+      fireEvent.click(screen.getByRole("button", { name: "Apply filter" }));
+
+      expect(screen.getByRole("alert").textContent).toContain(
+        "not a valid JSONPath",
+      );
+      expect(field.getAttribute("aria-invalid")).toBe("true");
+      expect(field.getAttribute("aria-describedby")).toBe(
+        screen.getByRole("alert").id,
+      );
+
+      fireEvent.change(field, { target: { value: "$.msg" } });
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("shows the server's reason when a file cannot be tailed", async () => {
+      fetchMock.mockResolvedValueOnce(
+        new Response("open /nope: no such file", { status: 422 }),
+      );
+      renderApp();
+
+      fireEvent.change(screen.getByLabelText("File to tail"), {
+        target: { value: "/nope" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Tail file" }));
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toBe(
+        "Could not tail /nope: open /nope: no such file",
+      );
+      expect(
+        (screen.getByLabelText("File to tail") as HTMLInputElement).value,
+      ).toBe("/nope");
+    });
+
+    it("announces a pasted log and clears the box", async () => {
+      renderApp();
+
+      const toggle = screen.getByRole("button", { name: "Paste log" });
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute("aria-expanded")).toBe("true");
+
+      const box = screen.getByLabelText("Log to add") as HTMLTextAreaElement;
+      fireEvent.change(box, { target: { value: '{"a":1}' } });
+      fireEvent.click(screen.getByRole("button", { name: "Add log" }));
+
+      await waitFor(() =>
+        expect(screen.getByRole("status").textContent).toBe("Log added"),
+      );
+      expect(box.value).toBe("");
+    });
+
+    it("moves focus to the next log when one is deleted", () => {
+      renderApp();
+      sendLog("a", { n: 1 });
+      sendLog("b", { n: 2 });
+
+      const del = within(logRow('{"n":1}')).getByRole("button", {
+        name: "Delete log",
+      });
+      del.focus();
+      fireEvent.click(del);
+
+      expect(logRow('{"n":2}').contains(document.activeElement)).toBe(true);
+    });
+
+    it("keeps focus on a nested toggle after pressing it", () => {
+      renderApp();
+      sendLog("1", { user: { name: "ada" } });
+      fireEvent.click(
+        within(logRow("ada")).getByRole("button", { name: "Expand log" }),
+      );
+
+      const toggle = screen.getByRole("button", { name: "Collapse user" });
+      toggle.focus();
+      fireEvent.click(toggle);
+
+      expect(document.activeElement).toBe(toggle);
+      expect(toggle.getAttribute("aria-label")).toBe("Expand user");
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("lets keyboard users pick a value to see its path", () => {
+      renderApp();
+      sendLog("1", { user: { name: "ada" } });
+      fireEvent.click(screen.getByRole("button", { name: "Expand log" }));
+
+      const value = screen.getByRole("button", { name: "ada" });
+      expect(value.getAttribute("aria-pressed")).toBe("false");
+      fireEvent.click(value);
+
+      expect(value.getAttribute("aria-pressed")).toBe("true");
+      expect(screen.getByText("user.name")).toBeTruthy();
+    });
+
+    it("gives array tables column headers and object tables row headers", () => {
+      renderApp();
+      sendLog("1", { items: [{ price: 5 }, { price: 20 }] });
+      fireEvent.click(screen.getByRole("button", { name: "Expand log" }));
+
+      expect(screen.getByRole("columnheader", { name: "price" })).toBeTruthy();
+      sendLog("2", { msg: "x" });
+      fireEvent.click(screen.getAllByRole("button", { name: "Expand log" })[0]);
+      expect(screen.getByRole("rowheader", { name: "msg" })).toBeTruthy();
+    });
+  });
 });

@@ -40,27 +40,25 @@ export const InnerTableDisplay: FunctionComponent<
     );
   }
 
-  const expandButton = (
-    <ConnectedToggleButton path={path} buttonType={ToggleButtonType.Maximize} />
-  );
+  const collapsed = isLevelCollapsed(maxLevel, path, shownPaths, hiddenPaths);
 
-  if (isLevelCollapsed(maxLevel, path, shownPaths, hiddenPaths)) {
-    return expandButton;
-  }
-
-  const collapseButton =
-    path.length > 0 ? (
+  // The toggle stays the same element whether it expands or collapses, so a
+  // keyboard user keeps focus on it after pressing it.
+  const toggle =
+    collapsed || path.length > 0 ? (
       <ConnectedToggleButton
         path={path}
-        buttonType={ToggleButtonType.Minimize}
+        buttonType={
+          collapsed ? ToggleButtonType.Maximize : ToggleButtonType.Minimize
+        }
       />
     ) : null;
 
   if (Array.isArray(displayObject)) {
     return (
       <>
-        {collapseButton}
-        <ArrayDisplay arr={displayObject} path={path} />
+        {toggle}
+        {collapsed ? null : <ArrayDisplay arr={displayObject} path={path} />}
       </>
     );
   }
@@ -68,8 +66,8 @@ export const InnerTableDisplay: FunctionComponent<
   if (typeof displayObject === "object" && displayObject !== null) {
     return (
       <>
-        {collapseButton}
-        <ObjectDisplay obj={displayObject} path={path} />
+        {toggle}
+        {collapsed ? null : <ObjectDisplay obj={displayObject} path={path} />}
       </>
     );
   }
