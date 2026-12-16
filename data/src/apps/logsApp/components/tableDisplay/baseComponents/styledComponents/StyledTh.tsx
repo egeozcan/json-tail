@@ -1,15 +1,34 @@
 import styled from "styled-components";
 
 export const StyledTh = styled.th`
-  border-bottom: 1px dashed #a7a7a7;
+  padding: 3px 20px 3px 10px;
   text-align: left;
-  padding: 3px;
-  font-weight: bold;
-  padding-bottom: 0;
-  background: #ececec;
+  vertical-align: top;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  width: 1%;
 
-  &.simpleRow {
-    white-space: nowrap;
-    padding-right: 15px !important;
+  /* Column headings of an array shown as a table. */
+  tr:first-child > &:not(.simpleRow) {
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  /* A key whose value is a nested object or array spans the full row. */
+  tr.hasSubTable > & {
+    width: auto;
+    padding-right: 0;
+    white-space: normal;
+  }
+
+  .subTable {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 4px;
+  }
+
+  .subTable > button {
+    order: -1;
   }
 `;

@@ -1,19 +1,17 @@
 import styled from "styled-components";
 
 export const StyledTd = styled.td`
-  border-bottom: 1px dashed #a7a7a7;
+  padding: 3px 10px;
   text-align: left;
-  padding: 3px;
-  font-weight: normal;
-  padding-bottom: 0;
-  background: #fff;
+  vertical-align: top;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 
   &.odd {
-    background: #fbfde5;
+    background: var(--surface-sunk);
   }
 
   &.simpleRow {
     width: 100%;
-    padding-left: 10px !important;
   }
 `;

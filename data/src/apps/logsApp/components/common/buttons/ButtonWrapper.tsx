@@ -1,36 +1,25 @@
-import { BackgroundType, CursorType, Block, Size } from "../Block";
-import type {
-  FunctionComponent,
-  KeyboardEvent,
-  PropsWithChildren,
-} from "react";
+import type { FunctionComponent, PropsWithChildren } from "react";
+import { IconButton } from "../controls";
 
 export interface IButtonWrapperProps {
   onClick: (...args: unknown[]) => unknown;
   /** Accessible name; the button itself only shows an icon. */
   label: string;
+  className?: string;
+  "aria-expanded"?: boolean;
 }
 
 export const ButtonWrapper: FunctionComponent<
   PropsWithChildren<IButtonWrapperProps>
-> = ({ children, onClick, label }) => (
-  <Block
-    role="button"
-    tabIndex={0}
+> = ({ children, onClick, label, className, ...rest }) => (
+  <IconButton
+    type="button"
     aria-label={label}
     title={label}
-    onClick={onClick}
-    onKeyDown={(e: KeyboardEvent) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        onClick();
-      }
-    }}
-    background={BackgroundType.Dark}
-    cursor={CursorType.Pointer}
-    selectable={false}
-    size={Size.Contract}
+    className={className}
+    aria-expanded={rest["aria-expanded"]}
+    onClick={() => onClick()}
   >
     {children}
-  </Block>
+  </IconButton>
 );

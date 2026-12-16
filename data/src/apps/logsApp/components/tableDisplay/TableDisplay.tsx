@@ -3,7 +3,6 @@ import { InnerTableDisplay } from "./InnerTableDisplay";
 import type { ITableDisplayProviderProps } from "./TableDisplayProvider";
 import { TableDisplayProvider } from "./TableDisplayProvider";
 import { ConnectedPathDisplay } from "./CurrentPathDisplay";
-import { RowContainer } from "../common/RowContainer";
 
 export interface ITableDisplayProps extends ITableDisplayProviderProps {
   displayObject: unknown;
@@ -22,9 +21,7 @@ export const TableDisplay: FunctionComponent<
   PropsWithChildren<ITableDisplayProps>
 > = ({ maxLevel = 0, displayObject, path = [] }) => (
   <TableDisplayProvider maxLevel={maxLevel}>
-    <RowContainer vertical={true}>
-      <ConnectedPathDisplay />
-      <InnerTableDisplay displayObject={displayObject} path={path} />
-    </RowContainer>
+    <ConnectedPathDisplay />
+    <InnerTableDisplay displayObject={displayObject} path={path} />
   </TableDisplayProvider>
 );

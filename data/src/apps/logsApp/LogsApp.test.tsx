@@ -46,9 +46,12 @@ function logRow(text: string) {
   return row;
 }
 
+/** Each row's time followed by its one-line summary. */
 const logTitles = () =>
   Array.from(document.querySelectorAll(".logContainer")).map(
-    (row) => row.textContent,
+    (row) =>
+      `${row.querySelector("time")?.getAttribute("dateTime")} ` +
+      row.querySelector(".logSummary")?.textContent,
   );
 
 const lastFetch = () => {
@@ -95,7 +98,7 @@ describe("LogsApp", () => {
     fireEvent.change(screen.getByLabelText("JSONPath filter"), {
       target: { value: "$.msg" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "set path" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply filter" }));
 
     expect(logTitles()).toEqual([
       `${DATE} [{"path":["$","msg"],"value":"hello"}]`,
@@ -110,7 +113,7 @@ describe("LogsApp", () => {
     fireEvent.change(screen.getByLabelText("JSONPath filter"), {
       target: { value: "msg[" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "set path" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply filter" }));
 
     expect(logTitles()).toEqual([`${DATE} {"msg":"hello"}`]);
   });
@@ -133,7 +136,7 @@ describe("LogsApp", () => {
     sendLog("1", { n: 1 });
     sendLog("2", { n: 2 });
 
-    fireEvent.click(screen.getByRole("button", { name: "reset" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear logs" }));
 
     expect(logTitles()).toEqual([]);
   });
@@ -144,7 +147,7 @@ describe("LogsApp", () => {
     fireEvent.change(screen.getByLabelText("File to tail"), {
       target: { value: "/var/log/app.log" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "add file" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tail file" }));
 
     expect(lastFetch()).toEqual({
       url: "/addFile",
@@ -157,9 +160,9 @@ describe("LogsApp", () => {
     );
 
     FakeWebSocket.get("/state").receive(["/var/log/app.log"]);
-    const item = screen.getByText("/var/log/app.log", { exact: false });
-
-    fireEvent.click(within(item).getByText("DELETE"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Stop tailing /var/log/app.log" }),
+    );
     expect(lastFetch()).toEqual({
       url: "/removeFile",
       body: { path: "/var/log/app.log" },
@@ -169,10 +172,11 @@ describe("LogsApp", () => {
   it("sends a pasted log to the server", () => {
     renderApp();
 
+    fireEvent.click(screen.getByRole("button", { name: "Paste log" }));
     fireEvent.change(screen.getByLabelText("Log to add"), {
       target: { value: '{"pasted":true}' },
     });
-    fireEvent.click(screen.getByRole("button", { name: "add log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add log" }));
 
     expect(lastFetch()).toEqual({
       url: "/log",
@@ -182,7 +186,7 @@ describe("LogsApp", () => {
 
   it("changes how deep nested values are expanded", () => {
     renderApp();
-    const select = screen.getByLabelText("Max Level:") as HTMLSelectElement;
+    const select = screen.getByLabelText("Depth") as HTMLSelectElement;
 
     fireEvent.change(select, { target: { value: "2" } });
 

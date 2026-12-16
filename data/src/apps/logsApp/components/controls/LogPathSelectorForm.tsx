@@ -1,20 +1,28 @@
-import type { ChangeEvent, FormEvent, FunctionComponent } from "react";
+import type { SubmitEvent, FunctionComponent } from "react";
 import { useState } from "react";
+import styled from "styled-components";
 import { useLogsAppDispatchContext } from "../../hooks/useLogsAppDispatchContext";
-import { InputWrapper } from "../common/InputWrapper";
 import { AppActionTypes } from "../../enums/AppActionTypes";
+import { Button, TextInput } from "../common/controls";
 
 export interface ILofFormProps {}
+
+const Form = styled.form`
+  display: flex;
+  gap: 8px;
+  flex: 1 1 360px;
+  max-width: 640px;
+
+  input {
+    flex: 1;
+  }
+`;
 
 export const LogPathSelectorForm: FunctionComponent<ILofFormProps> = () => {
   const [text, setText] = useState("");
   const dispatch = useLogsAppDispatchContext();
 
-  const changeHandler = (e: ChangeEvent<HTMLInputElement>) => {
-    setText(e.currentTarget.value);
-  };
-
-  const setPath = (e: FormEvent) => {
+  const setPath = (e: SubmitEvent) => {
     e.preventDefault();
     dispatch({
       type: AppActionTypes.SetJsonPath,
@@ -25,16 +33,14 @@ export const LogPathSelectorForm: FunctionComponent<ILofFormProps> = () => {
   };
 
   return (
-    <InputWrapper>
-      <form onSubmit={setPath}>
-        <input
-          aria-label="JSONPath filter"
-          placeholder="$.path.to.value"
-          value={text}
-          onChange={changeHandler}
-        />
-        <input type={"submit"} value={"set path"} onClick={setPath} />
-      </form>
-    </InputWrapper>
+    <Form onSubmit={setPath} role="search">
+      <TextInput
+        aria-label="JSONPath filter"
+        placeholder="Filter with JSONPath, e.g. $.user.name"
+        value={text}
+        onChange={(e) => setText(e.currentTarget.value)}
+      />
+      <Button type="submit">Apply filter</Button>
+    </Form>
   );
 };

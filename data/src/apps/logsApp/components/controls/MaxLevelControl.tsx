@@ -3,6 +3,15 @@ import { useCallback } from "react";
 import { useLogsAppDispatchContext } from "../../hooks/useLogsAppDispatchContext";
 import { useLogsAppStateContext } from "../../hooks/useLogsAppStateContext";
 import { changeLevel } from "../../actionCreators/changeLevel";
+import styled from "styled-components";
+import { Select } from "../common/controls";
+
+const Field = styled.label`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+`;
 
 export interface IMaxLevelControlProps {
   onChangeLevel: (newLevel: number) => void;
@@ -13,10 +22,9 @@ export const MaxLevelControl: FunctionComponent<
   PropsWithChildren<IMaxLevelControlProps>
 > = ({ onChangeLevel, currentLevel }) => {
   return (
-    <>
-      <label htmlFor="max-level">Max Level:</label>
-      <select
-        id="max-level"
+    <Field>
+      Depth
+      <Select
         value={currentLevel}
         onChange={(e) => onChangeLevel(parseInt(e.target.value))}
       >
@@ -25,8 +33,8 @@ export const MaxLevelControl: FunctionComponent<
             {i === 0 ? "All" : i}
           </option>
         ))}
-      </select>
-    </>
+      </Select>
+    </Field>
   );
 };
 

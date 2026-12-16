@@ -1,18 +1,16 @@
 import type { FunctionComponent, PropsWithChildren } from "react";
 import { useMemo } from "react";
+import styled from "styled-components";
 import { LogStatus } from "./enums/LogStatus";
 import type { ILog } from "../../interfaces/ILog";
-import { RowContainer } from "../common/RowContainer";
-import { LogTitle } from "./styledComponents/LogTitle";
 import { TextCopyButton } from "../common/buttons/TextCopyButton";
 import { queryNodes } from "../../../lib/jsonPath/jsonPath";
 import { TableDisplay } from "../tableDisplay/TableDisplay";
 import { DownloadButton } from "../common/buttons/DownloadButton";
 import { ButtonWrapper } from "../common/buttons/ButtonWrapper";
-import { plusIcon } from "../common/icons/plusIcon";
-import { minusIcon } from "../common/icons/minusIcon";
+import { chevronIcon } from "../common/icons/chevronIcon";
 import { DeleteButton } from "../common/buttons/DeleteButton";
-import { Block, Size } from "../common/Block";
+import { formatClock, severityOf } from "./logMeta";
 
 export interface ILogProps {
   log: ILog;
@@ -33,6 +31,106 @@ function getNodes(data: unknown, pathSelector: string) {
   }
 }
 
+const Row = styled.article`
+  display: grid;
+  grid-template-columns: 3px 92px 28px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 8px;
+  padding-right: 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+
+  &:hover,
+  &:focus-within,
+  &.expanded {
+    .actions {
+      opacity: 1;
+    }
+  }
+
+  &.expanded {
+    background: var(--surface);
+    box-shadow: inset 0 1px 0 var(--rule-strong);
+  }
+
+  &.removing {
+    opacity: 0.5;
+  }
+`;
+
+const SeverityEdge = styled.span`
+  align-self: stretch;
+  background: transparent;
+
+  &[data-severity="error"] {
+    background: var(--level-error);
+  }
+  &[data-severity="warn"] {
+    background: var(--level-warn);
+  }
+  &[data-severity="info"] {
+    background: var(--level-info);
+  }
+  &[data-severity="debug"] {
+    background: var(--level-debug);
+  }
+`;
+
+const Clock = styled.time`
+  padding: 7px 0;
+  color: var(--muted);
+  font: 12px/18px var(--font-data);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+`;
+
+const Toggle = styled(ButtonWrapper)`
+  margin-top: 2px;
+
+  svg {
+    transition: transform 120ms ease-out;
+    transform-origin: 50% 50%;
+  }
+
+  &[aria-expanded="true"] svg {
+    transform: rotate(90deg);
+  }
+`;
+
+const Summary = styled.div`
+  padding: 7px 0;
+  font: 13px/18px var(--font-data);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  user-select: none;
+
+  &.removing {
+    cursor: default;
+    color: var(--muted);
+    font-family: var(--font-ui);
+  }
+`;
+
+const Detail = styled.div`
+  padding: 6px 0 12px;
+  min-width: 0;
+  overflow-x: auto;
+`;
+
+const Actions = styled.div`
+  display: flex;
+  gap: 2px;
+  padding-top: 2px;
+  opacity: 0.35;
+  transition: opacity 120ms ease-out;
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+`;
+
 export const Log: FunctionComponent<PropsWithChildren<ILogProps>> = ({
   log,
   toggleState,
@@ -44,47 +142,59 @@ export const Log: FunctionComponent<PropsWithChildren<ILogProps>> = ({
   const logIsShown = log.status === LogStatus.Shown;
   const isUnloading = log.status === LogStatus.Unloading;
   const data = pathSelector ? getNodes(log.data || {}, pathSelector) : log.data;
-  const title = `${log.time.toISOString()} ${titleSelector(data)}`;
+  const severity = severityOf(log.data);
 
-  const toggleButton = toggleState ? (
-    <ButtonWrapper
-      onClick={toggleState}
-      label={logIsShown ? "Collapse log" : "Expand log"}
-    >
-      {logIsShown ? minusIcon : plusIcon}
-    </ButtonWrapper>
-  ) : null;
-
-  const logElement = isUnloading ? (
-    <LogTitle>{"Removing..."}</LogTitle>
+  const body = isUnloading ? (
+    <Summary className="removing">Removing...</Summary>
   ) : logIsShown ? (
-    <Block size={Size.Expand}>
+    <Detail>
       <TableDisplay path={[]} maxLevel={maxLevel} displayObject={data} />
-    </Block>
+    </Detail>
   ) : (
-    <LogTitle onClick={toggleState}>{title}</LogTitle>
+    <Summary className="logSummary" onClick={toggleState}>
+      {titleSelector(data)}
+    </Summary>
   );
 
   return useMemo(() => {
-    return (
-      <RowContainer className={"logContainer"} expandChild={4} key={log.id}>
-        {isUnloading ? null : (
-          <>
-            <TextCopyButton getCopyString={() => JSON.stringify(log.data)} />
-            <DownloadButton getUrl={() => `/download?logId=${log.id}`} />
-            {toggleButton}
-          </>
-        )}
+    const classes = ["logContainer"];
+    if (logIsShown) classes.push("expanded");
+    if (isUnloading) classes.push("removing");
 
-        {logElement}
-        <DeleteButton
-          onClick={() => {
-            if (!isUnloading) {
-              setDeleted?.();
-            }
-          }}
-        />
-      </RowContainer>
+    return (
+      <Row className={classes.join(" ")} key={log.id}>
+        <SeverityEdge data-severity={severity} />
+        <Clock dateTime={log.time.toISOString()} title={log.time.toISOString()}>
+          {formatClock(log.time)}
+        </Clock>
+        {toggleState && !isUnloading ? (
+          <Toggle
+            onClick={toggleState}
+            label={logIsShown ? "Collapse log" : "Expand log"}
+            aria-expanded={logIsShown}
+          >
+            {chevronIcon}
+          </Toggle>
+        ) : (
+          <span />
+        )}
+        {body}
+        <Actions className="actions">
+          {isUnloading ? null : (
+            <>
+              <TextCopyButton getCopyString={() => JSON.stringify(log.data)} />
+              <DownloadButton getUrl={() => `/download?logId=${log.id}`} />
+            </>
+          )}
+          <DeleteButton
+            onClick={() => {
+              if (!isUnloading) {
+                setDeleted?.();
+              }
+            }}
+          />
+        </Actions>
+      </Row>
     );
   }, [log, titleSelector, maxLevel, pathSelector]);
 };

@@ -62,18 +62,26 @@ describe("Log", () => {
     expect(open).toHaveBeenCalledWith("/download?logId=42");
   });
 
-  it("can be expanded and collapsed with the keyboard", () => {
+  it("expands and collapses with a native button, so keyboards work too", () => {
     render(<ToggleableLog data={{ a: 1 }} />);
 
-    fireEvent.keyDown(screen.getByRole("button", { name: "Expand log" }), {
-      key: "Enter",
-    });
+    const expand = screen.getByRole("button", { name: "Expand log" });
+    expect(expand.tagName).toBe("BUTTON");
+    expect(expand.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(expand);
     expect(screen.getAllByRole("table").length).toBeGreaterThan(0);
 
-    fireEvent.keyDown(screen.getByRole("button", { name: "Collapse log" }), {
-      key: " ",
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Collapse log" }));
     expect(screen.queryAllByRole("table")).toEqual([]);
+  });
+
+  it("marks the log's severity from its level field", () => {
+    render(<Log log={makeLog({ level: "WARNING", msg: "x" })} />);
+
+    expect(
+      document.querySelector("[data-severity]")?.getAttribute("data-severity"),
+    ).toBe("warn");
   });
 
   it("calls the delete handler, but not while the log is being removed", () => {

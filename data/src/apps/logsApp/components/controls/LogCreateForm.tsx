@@ -1,28 +1,40 @@
-import type { ChangeEvent, FunctionComponent } from "react";
+import type { SubmitEvent, FunctionComponent } from "react";
 import { useState } from "react";
+import styled from "styled-components";
 import { createLogInternal } from "../../actionCreators/createLog";
-import { InputWrapper } from "../common/InputWrapper";
+import { Button, TextArea } from "../common/controls";
 
-export interface ILogFormProps {}
+export interface ILogFormProps {
+  id?: string;
+}
 
-export const LogCreateForm: FunctionComponent<ILogFormProps> = () => {
+const Form = styled.form`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+`;
+
+export const LogCreateForm: FunctionComponent<ILogFormProps> = ({ id }) => {
   const [text, setText] = useState("");
 
-  const changeHandler = (e: ChangeEvent<HTMLTextAreaElement>) =>
-    setText(e.currentTarget.value);
+  const addLog = (e: SubmitEvent) => {
+    e.preventDefault();
+    createLogInternal(text);
+  };
 
-  const addLog = () => createLogInternal(text);
-
-  //StyledInputWrapper... lol... such laziness :)
   return (
-    <InputWrapper>
-      <textarea
+    <Form id={id} onSubmit={addLog}>
+      <TextArea
         aria-label="Log to add"
-        placeholder={"Paste JSON Here"}
+        placeholder='{"level":"info","msg":"pasted by hand"}'
         value={text}
-        onChange={changeHandler}
+        autoFocus
+        onChange={(e) => setText(e.currentTarget.value)}
       />
-      <input type={"button"} value={"add log"} onClick={addLog} />
-    </InputWrapper>
+      <Button type="submit" $primary>
+        Add log
+      </Button>
+    </Form>
   );
 };

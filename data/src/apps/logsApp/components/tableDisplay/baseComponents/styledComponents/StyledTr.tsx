@@ -1,14 +1,12 @@
 import styled from "styled-components";
 
 export const StyledTr = styled.tr`
-  border-left: 1px solid #a7a7a7;
+  & + & {
+    border-top: 1px solid var(--rule);
+  }
 
-  &:hover {
-    border-left-color: #615f5f;
-
-    > tr,
-    > td {
-      background: yellow;
-    }
+  &:not(.hasSubTable):hover > th,
+  &:not(.hasSubTable):hover > td {
+    background: var(--accent-tint);
   }
 `;

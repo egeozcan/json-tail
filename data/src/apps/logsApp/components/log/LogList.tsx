@@ -1,4 +1,5 @@
 import type { FunctionComponent, PropsWithChildren } from "react";
+import styled from "styled-components";
 import { Log } from "./Log";
 import { useLogsAppStateContext } from "../../hooks/useLogsAppStateContext";
 import { useLogsAppDispatchContext } from "../../hooks/useLogsAppDispatchContext";
@@ -7,6 +8,30 @@ import { LogStatus } from "./enums/LogStatus";
 import { toggleLog } from "../../actionCreators/toggleLog";
 import { isValidJsonPath } from "../../../lib/jsonPath/jsonPath";
 import { removeLog } from "../../actionCreators/removeLog";
+
+const Stream = styled.main`
+  margin: 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+
+  & > .logContainer:last-child {
+    border-bottom: 0;
+  }
+`;
+
+const Empty = styled.p`
+  margin: 0;
+  padding: 40px 24px;
+  max-width: 62ch;
+  color: var(--muted);
+
+  strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+`;
 
 export interface ILogListProps {
   logs: ILog[];
@@ -25,7 +50,13 @@ export const LogList: FunctionComponent<PropsWithChildren<ILogListProps>> = ({
   pathSelector,
   maxLevel,
 }) => (
-  <div className={"LogsContainer"}>
+  <Stream className={"LogsContainer"}>
+    {logs.length === 0 ? (
+      <Empty>
+        <strong>No log lines yet.</strong> New lines from the files you tail
+        appear here as they are written. Add a file or paste a log above.
+      </Empty>
+    ) : null}
     {logs.map((log) => (
       <Log
         maxLevel={maxLevel}
@@ -37,7 +68,7 @@ export const LogList: FunctionComponent<PropsWithChildren<ILogListProps>> = ({
         pathSelector={pathSelector}
       />
     ))}
-  </div>
+  </Stream>
 );
 
 export const ConnectedLogList: FunctionComponent = () => {

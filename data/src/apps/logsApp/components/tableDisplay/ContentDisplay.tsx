@@ -14,26 +14,55 @@ interface IContentDisplayProps {
   allowHTML?: boolean;
 }
 
-// language=LESS
 const ContentDisplayContainer = styled.span`
-  & {
-    margin-right: 5px;
+  cursor: pointer;
+  white-space: pre-wrap;
 
-    a {
-      visibility: hidden;
-    }
-
-    .html-container {
-      display: inline-block;
-    }
+  &[data-type="number"] {
+    color: var(--value-number);
   }
 
-  &:hover {
-    a {
-      visibility: visible;
-    }
+  &[data-type="keyword"] {
+    color: var(--value-keyword);
+  }
+
+  &.selected > .value {
+    border-radius: 3px;
+    background: var(--accent-tint);
+    box-shadow: 0 0 0 2px var(--accent-tint);
+    color: var(--accent);
+  }
+
+  .html-container {
+    display: inline-block;
+  }
+
+  button {
+    margin-left: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: 12px var(--font-ui);
+    cursor: pointer;
+    opacity: 0;
+  }
+
+  &:hover button,
+  button:focus-visible {
+    opacity: 1;
   }
 `;
+
+function valueType(content: unknown) {
+  if (typeof content === "number" || typeof content === "bigint") {
+    return "number";
+  }
+  if (typeof content === "boolean" || content === null) {
+    return "keyword";
+  }
+  return undefined;
+}
 
 export const ContentDisplay: FunctionComponent<
   PropsWithChildren<IContentDisplayProps>
@@ -57,31 +86,38 @@ export const ContentDisplay: FunctionComponent<
           path,
         },
       }),
-    [path, state.specialHandledPaths]
+    [path, state.specialHandledPaths],
   );
   const switchButton = !allowHTML ? null : (
-    <a
-      href={"#"}
+    <button
+      type="button"
       onClick={(e) => {
-        e.preventDefault();
+        e.stopPropagation();
         switchRendering();
       }}
     >
       Render as {useHTMLRender ? "string" : "HTML"}
-    </a>
+    </button>
   );
 
+  const selected =
+    path.length > 0 && state.currentPath.join(",") === pathStr && allowHTML;
+
   return (
-    <ContentDisplayContainer onClick={onClick} title={title}>
+    <ContentDisplayContainer
+      onClick={onClick}
+      title={title}
+      data-type={allowHTML ? valueType(content) : undefined}
+      className={selected ? "selected" : undefined}
+    >
       {!useHTMLRender ? (
-        String(content)
+        <span className="value">{String(content)}</span>
       ) : (
         <div
           className={"html-container"}
           dangerouslySetInnerHTML={{ __html: content as string }}
         />
       )}
-      &nbsp;
       {switchButton}
     </ContentDisplayContainer>
   );
