@@ -27,15 +27,23 @@ export const ArrayDisplay: FunctionComponent<
     arr.some((el) => !isObjectWithGivenKeys(el, titles));
 
   return useMemo(() => {
+    // A list: each element under its index.
     if (notSuitableForTableView) {
       return (
-        <BaseTable>
+        <BaseTable baseTableCssClasses="listTable">
           {arr.map((el, idx) => {
             const currentPath = addArrayIndexToLastElement(path, idx);
 
             return (
-              <BaseRow title={currentPath.join(".")} key={idx}>
-                <InnerTableDisplay displayObject={el} path={currentPath} />
+              <BaseRow
+                key={idx}
+                headerType={HeaderType.Single}
+                cellCssClass="listRow"
+              >
+                <span className="index">{idx}</span>
+                <div className="subTable">
+                  <InnerTableDisplay displayObject={el} path={currentPath} />
+                </div>
               </BaseRow>
             );
           })}
@@ -43,13 +51,10 @@ export const ArrayDisplay: FunctionComponent<
       );
     }
 
+    // Objects with the same keys: one row per object, one column per key.
     return (
-      <BaseTable>
-        <BaseRow
-          title={path.join(".")}
-          key={"title"}
-          headerType={HeaderType.All}
-        >
+      <BaseTable baseTableCssClasses="recordTable">
+        <BaseRow key={"title"} headerType={HeaderType.All}>
           {titles.map((title) => (
             <ContentDisplay allowHTML={false} key={title} content={title} />
           ))}
@@ -59,7 +64,7 @@ export const ArrayDisplay: FunctionComponent<
           const cssClass = idx % 2 === 0 ? "even" : "odd";
 
           return (
-            <BaseRow title={path.join(".")} key={idx} cellCssClass={cssClass}>
+            <BaseRow key={idx} cellCssClass={cssClass}>
               {titles.map((title, i) => {
                 const currentPath = addArrayIndexToLastElement(path, idx);
                 currentPath.push(title);

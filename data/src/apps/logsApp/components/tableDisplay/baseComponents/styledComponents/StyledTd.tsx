@@ -16,9 +16,10 @@ export const StyledTd = styled.td`
   }
 
   /* A key whose value is a nested object or array spans the full row. */
+  /* Toggle and key on the first line, the nested table below them. */
   .subTable {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
     align-items: center;
     gap: 2px 4px;
   }

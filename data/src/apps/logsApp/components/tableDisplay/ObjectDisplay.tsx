@@ -3,7 +3,8 @@ import type { FunctionComponent, PropsWithChildren } from "react";
 import { useMemo } from "react";
 import { BaseRow, HeaderType } from "./baseComponents/BaseRow";
 import { isRenderableAsString } from "./helpers/isRenderableAsString";
-import { ContentDisplay } from "./ContentDisplay";
+import { ContentDisplay, KeyText } from "./ContentDisplay";
+import { formatPath } from "./helpers/formatPath";
 import type { ITableDisplayTreeProps } from "./InnerTableDisplay";
 import { InnerTableDisplay } from "./InnerTableDisplay";
 
@@ -25,7 +26,6 @@ export const ObjectDisplay: FunctionComponent<
             return (
               <BaseRow
                 key={key}
-                title={currentPath.join(".")}
                 headerType={HeaderType.Single}
                 cellCssClass={"simpleRow"}
               >
@@ -34,7 +34,11 @@ export const ObjectDisplay: FunctionComponent<
                   path={currentPath}
                   content={key}
                 />
-                <ContentDisplay path={currentPath} content={curElement} />
+                <ContentDisplay
+                  path={currentPath}
+                  title={formatPath(currentPath)}
+                  content={curElement}
+                />
               </BaseRow>
             );
           } else {
@@ -46,7 +50,7 @@ export const ObjectDisplay: FunctionComponent<
                 key={key}
               >
                 <div className={"subTable"}>
-                  <span className="key">{key}</span>
+                  <KeyText name={key} />
                   <InnerTableDisplay
                     displayObject={curElement}
                     path={currentPath}

@@ -5,6 +5,7 @@ import type { AppAction } from "../interfaces/IAppAction";
 import { LogStatus } from "../components/log/enums/LogStatus";
 import { AppActionTypes } from "../enums/AppActionTypes";
 import { webSocketUrl } from "../../lib/webSocketUrl";
+import { parseJson } from "../../lib/json/losslessJson";
 
 interface ServerMessage {
   id: number;
@@ -15,7 +16,7 @@ interface ServerMessage {
 
 function parseData(text: string): unknown {
   try {
-    return JSON.parse(text);
+    return parseJson(text);
   } catch {
     return text;
   }

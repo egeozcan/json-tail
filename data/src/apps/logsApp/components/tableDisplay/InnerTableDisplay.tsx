@@ -6,6 +6,7 @@ import { isRenderableAsString } from "./helpers/isRenderableAsString";
 import { useTableDisplayStateContext } from "./hooks/useTableDisplayStateContext";
 import { ConnectedToggleButton, ToggleButtonType } from "./ToggleButton";
 import { isLevelCollapsed } from "./helpers/isLevelCollapsed";
+import { formatPath } from "./helpers/formatPath";
 
 export interface ITableDisplayTreeProps {
   //this is here because it will be recursively passed to itself
@@ -34,7 +35,7 @@ export const InnerTableDisplay: FunctionComponent<
     return (
       <ContentDisplay
         path={path}
-        title={path.join(".")}
+        title={formatPath(path)}
         content={displayObject}
       />
     );
@@ -76,7 +77,7 @@ export const InnerTableDisplay: FunctionComponent<
   return (
     <ContentDisplay
       path={path}
-      title={path.join(".")}
+      title={formatPath(path)}
       content={String(displayObject)}
     />
   );

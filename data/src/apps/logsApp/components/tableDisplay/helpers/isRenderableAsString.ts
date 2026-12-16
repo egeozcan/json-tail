@@ -1,9 +1,11 @@
 export function isRenderableAsString(obj: any) {
   if (Array.isArray(obj)) {
-    return false;
+    return obj.length === 0;
   }
 
-  if (["string", "number", "undefined", "boolean"].includes(typeof obj)) {
+  if (
+    ["string", "number", "bigint", "undefined", "boolean"].includes(typeof obj)
+  ) {
     return true;
   }
 

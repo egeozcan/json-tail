@@ -8,7 +8,11 @@ export interface IBaseTableProps {
 export const BaseTable: FunctionComponent<
   PropsWithChildren<IBaseTableProps>
 > = (props) => (
-  <StyledTable className={props.baseTableCssClasses + " objectTable jsonTable"}>
+  <StyledTable
+    className={[props.baseTableCssClasses, "objectTable jsonTable"]
+      .filter(Boolean)
+      .join(" ")}
+  >
     <tbody>{props.children}</tbody>
   </StyledTable>
 );

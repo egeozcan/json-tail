@@ -5,6 +5,7 @@ import { showSubTree } from "./actionCreators/showSubTree";
 import { collapseSubTree } from "./actionCreators/collapseSubTree";
 import styled from "styled-components";
 import { chevronIcon } from "../common/icons/chevronIcon";
+import { formatPath } from "./helpers/formatPath";
 
 export interface IToggleButtonProps {
   path: string[];
@@ -53,7 +54,7 @@ export const ToggleButton: FunctionComponent<
   const onClick = useCallback(() => action(path), [action, path]);
 
   const expand = buttonType === ToggleButtonType.Maximize;
-  const name = path.length > 0 ? path.join(".") : "value";
+  const name = path.length > 0 ? formatPath(path) : "value";
 
   return (
     <SmallToggle

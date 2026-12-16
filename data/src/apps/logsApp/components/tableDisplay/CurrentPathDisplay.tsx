@@ -1,6 +1,7 @@
 import type { FunctionComponent, PropsWithChildren } from "react";
 import styled from "styled-components";
 import { useTableDisplayStateContext } from "./hooks/useTableDisplayStateContext";
+import { formatPath } from "./helpers/formatPath";
 
 export interface ICurrentPathDisplayProps {
   path: string[];
@@ -24,7 +25,7 @@ export const CurrentPathDisplay: FunctionComponent<
   PropsWithChildren<ICurrentPathDisplayProps>
 > = ({ path }) =>
   path.length > 0 ? (
-    <PathBar aria-live="polite">{path.join(".")}</PathBar>
+    <PathBar aria-live="polite">{formatPath(path)}</PathBar>
   ) : (
     <PathBar className="hint" aria-live="polite">
       Click on a value to show the path

@@ -1,5 +1,6 @@
 import type { FunctionComponent, PropsWithChildren, ReactNode } from "react";
 import { useImmerReducer } from "use-immer";
+import { stringifyJson } from "../lib/json/losslessJson";
 import { logsAppReducer } from "./reducers/logsAppReducer";
 import type { IAppState } from "./interfaces/IAppState";
 import useWebSocketLogSourceEffect from "./hooks/useWebSocketLogSourceEffect";
@@ -9,7 +10,7 @@ import { LogsAppStateContext } from "./hooks/useLogsAppStateContext";
 export const initialState: IAppState = {
   logs: [],
   displayedLogs: [],
-  titleSelector: (log: unknown) => JSON.stringify(log),
+  titleSelector: (log: unknown) => stringifyJson(log),
   pathSelector: "",
   maxLevel: 5,
   host: "/",

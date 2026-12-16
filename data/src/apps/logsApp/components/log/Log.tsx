@@ -11,7 +11,9 @@ import { ButtonWrapper } from "../common/buttons/ButtonWrapper";
 import { chevronIcon } from "../common/icons/chevronIcon";
 import { DeleteButton } from "../common/buttons/DeleteButton";
 import { formatClock, severityOf } from "./logMeta";
+import { ScrollArea } from "./ScrollArea";
 import { announce } from "../../../lib/announce/announce";
+import { stringifyJson } from "../../../lib/json/losslessJson";
 
 export interface ILogProps {
   log: ILog;
@@ -87,7 +89,7 @@ const Summary = styled.div`
   }
 `;
 
-const Detail = styled.div`
+const Detail = styled(ScrollArea)`
   padding: 6px 0 12px;
   min-width: 0;
   overflow-x: auto;
@@ -187,7 +189,7 @@ export const Log: FunctionComponent<PropsWithChildren<ILogProps>> = ({
   const body = isUnloading ? (
     <Summary className="removing">Removing...</Summary>
   ) : logIsShown ? (
-    <Detail>
+    <Detail label={`Details of the log at ${formatClock(log.time)}`}>
       <TableDisplay path={[]} maxLevel={maxLevel} displayObject={data} />
     </Detail>
   ) : (
@@ -236,7 +238,7 @@ export const Log: FunctionComponent<PropsWithChildren<ILogProps>> = ({
           {isUnloading ? null : (
             <>
               <TextCopyButton
-                getCopyString={() => JSON.stringify(log.data)}
+                getCopyString={() => stringifyJson(log.data)}
                 onCopied={() => announce("Log copied")}
               />
               <DownloadButton getUrl={() => `/download?logId=${log.id}`} />
