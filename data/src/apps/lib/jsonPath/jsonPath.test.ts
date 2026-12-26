@@ -22,6 +22,24 @@ describe("queryNodes", () => {
     ]);
   });
 
+  it("keeps numeric object keys exact and uses numbers only for array indexes", () => {
+    const records = [{ "00042": "red", "9007199254740993": "blue" }];
+    expect(queryNodes(records, "$[0].*")).toEqual([
+      { path: ["$", 0, "00042"], value: "red" },
+      { path: ["$", 0, "9007199254740993"], value: "blue" },
+    ]);
+    expect(queryNodes({ "1": ["first"] }, "$.*[0]")).toEqual([
+      { path: ["$", "1", 0], value: "first" },
+    ]);
+  });
+
+  it("preserves punctuation within path segments", () => {
+    const key = "a/b~1[0]'x";
+    expect(queryNodes({ [key]: 5 }, "$.*")).toEqual([
+      { path: ["$", key], value: 5 },
+    ]);
+  });
+
   it("supports filter expressions", () => {
     expect(
       queryNodes(data, "$.store.book[?(@.price < 10)].title").map(

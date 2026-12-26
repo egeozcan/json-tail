@@ -6,14 +6,25 @@ export interface JsonPathNode {
 }
 
 interface JsonPathResult {
-  path: string;
+  pointer: string;
   value: unknown;
 }
 
-function toPathArray(path: string): (string | number)[] {
-  return JSONPath.toPathArray(path).map((segment) =>
-    /^\d+$/.test(segment) ? Number(segment) : segment,
-  );
+function toPathArray(root: unknown, pointer: string): (string | number)[] {
+  // JSON Pointer preserves literal keys. Only array indexes are numbers.
+  const path: (string | number)[] = ["$"];
+  let parent = root;
+  for (const token of pointer.split("/").slice(1)) {
+    const key = token.replaceAll("~1", "/").replaceAll("~0", "~");
+    path.push(Array.isArray(parent) && /^\d+$/.test(key) ? Number(key) : key);
+    parent =
+      parent !== null &&
+      typeof parent === "object" &&
+      Object.hasOwn(parent, key)
+        ? (parent as Record<string, unknown>)[key]
+        : undefined;
+  }
+  return path;
 }
 
 /**
@@ -32,7 +43,10 @@ export function queryNodes(data: unknown, path: string): JsonPathNode[] {
     eval: "safe",
   }) as unknown as JsonPathResult[];
 
-  return results.map(({ path, value }) => ({ path: toPathArray(path), value }));
+  return results.map(({ pointer, value }) => ({
+    path: toPathArray(data, pointer),
+    value,
+  }));
 }
 
 export function isValidJsonPath(path: string): boolean {
