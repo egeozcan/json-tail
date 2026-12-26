@@ -150,6 +150,28 @@ describe("parseLog", () => {
     expect(parseLog(text, "YAML")).toEqual({ format: "Text", data: text });
   });
 
+  it.each([
+    "FATAL",
+    "PANIC",
+    "CRITICAL",
+    "CRIT",
+    "Error",
+    "ERR",
+    "warning",
+    "WARN",
+    "INFO",
+    "NOTICE",
+    "debug",
+    "TRACE",
+  ])("keeps a %s prefix and its ticket number in plain text", (level) => {
+    const text = level + ": DB down #31";
+    expect(parseLog(text)).toEqual({ format: "Text", data: text });
+    expect(parseLog(text, "YAML")).toEqual({
+      format: "YAML",
+      data: { [level]: "DB down" },
+    });
+  });
+
   it("can override an ambiguous format, or view the exact source", () => {
     const text = "  count=42  ";
     expect(parseLog(text)).toEqual({ format: "logfmt", data: { count: "42" } });

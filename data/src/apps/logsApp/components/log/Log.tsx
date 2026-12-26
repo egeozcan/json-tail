@@ -10,7 +10,7 @@ import { DownloadButton } from "../common/buttons/DownloadButton";
 import { ButtonWrapper } from "../common/buttons/ButtonWrapper";
 import { chevronIcon } from "../common/icons/chevronIcon";
 import { DeleteButton } from "../common/buttons/DeleteButton";
-import { formatClock, severityOf } from "./logMeta";
+import { formatClock, severityOf } from "../../../lib/logMeta";
 import { ScrollArea } from "./ScrollArea";
 import { announce } from "../../../lib/announce/announce";
 import { stringifyJson } from "../../../lib/json/losslessJson";

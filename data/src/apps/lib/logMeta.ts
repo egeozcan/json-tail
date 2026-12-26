@@ -15,6 +15,11 @@ const severityByName: Record<string, Severity> = {
   trace: "debug",
 };
 
+export function severityForName(value: string): Severity | undefined {
+  const name = value.trim().toLowerCase();
+  return Object.hasOwn(severityByName, name) ? severityByName[name] : undefined;
+}
+
 /** The severity named by a log's level field, if it has a recognizable one. */
 export function severityOf(data: unknown): Severity | undefined {
   if (typeof data !== "object" || data === null || Array.isArray(data)) {
@@ -24,7 +29,7 @@ export function severityOf(data: unknown): Severity | undefined {
   for (const key of ["level", "severity", "lvl", "loglevel"]) {
     const value = record[key];
     if (typeof value === "string") {
-      return severityByName[value.trim().toLowerCase()];
+      return severityForName(value);
     }
   }
   return undefined;

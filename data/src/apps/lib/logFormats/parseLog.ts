@@ -2,6 +2,7 @@ import JSON5 from "json5";
 import { parse as parseToml } from "smol-toml";
 import { isCollection, isScalar, Lexer, parseDocument, visit } from "yaml";
 import { parseJson } from "../json/losslessJson";
+import { severityForName } from "../logMeta";
 import { parseLogfmt } from "./logfmt";
 
 export const logFormats = [
@@ -153,14 +154,14 @@ function looksLikeYaml(input: string): boolean {
   if (/^(---(?:\s|$)|-\s|#|%YAML)/.test(input)) return true;
   // Avoid common log prefixes, URLs and timestamps. More ambiguous keys
   // (including keys with spaces) can be selected explicitly in the row.
-  const mapping = /^(?:[\p{L}_][\p{L}\d_.-]*|"[^"]+"|'[^']+'):\s+\S/u;
-  if (!mapping.test(input)) return false;
-  // A single exception and its stack frames can look like a YAML scalar.
-  // Parsing it would fold lines and discard a trailing "#42" as a comment.
-  const logPrefix =
-    /^(?:[^\s:]*(?:error|exception)|warn(?:ing)?|info|debug|trace|fatal|panic):/i;
+  const mapping = /^([\p{L}_][\p{L}\d_.-]*|"[^"]+"|'[^']+'):\s+\S/u.exec(input);
+  if (!mapping) return false;
+  // Severity prefixes and exceptions can look like YAML. Parsing them
+  // would fold stack frames and discard a trailing "#42" as a comment.
+  const key = mapping[1];
+  const logPrefix = severityForName(key) || /(?:error|exception)$/i.test(key);
   const stackFrame = /\n[ \t]+at\s+\S/;
-  if (!logPrefix.test(input) && !stackFrame.test(input)) return true;
+  if (!logPrefix && !stackFrame.test(input)) return true;
   return (
     /^[^:]+:\s*[\[{|>]/.test(input) ||
     /\n[ \t]*(?:-\s|[\p{L}_][\p{L}\d_.-]*:\s)/u.test(input)
