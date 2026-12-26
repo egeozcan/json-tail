@@ -176,6 +176,10 @@ describe("parseLog", () => {
       format: "logfmt",
       data: { flags: "[2,4,8]", ctx: "{ok}", label: "'raw'" },
     });
+    expect(parseLog("cfg={items=[1,2}", "logfmt")).toEqual({
+      format: "logfmt",
+      data: { cfg: "{items=[1,2}" },
+    });
   });
 
   it.each([
@@ -207,6 +211,10 @@ describe("parseLog", () => {
     "[config]\nkey = [1,",
     "items=[1,",
     "items=[[1]",
+    "cfg={items=[1,2}",
+    "flags=[{a=1]",
+    "settings={label='broken}",
+    "flags=['unfinished]",
     'level="info"\nitems=[1,',
     "level=info\nitems={a={b=1}",
     'level="info"\nlabel=\'unfinished',

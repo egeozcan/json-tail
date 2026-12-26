@@ -1,8 +1,8 @@
-// In Auto, don't turn an unfinished or deeply nested TOML literal into a
+// In Auto, don't turn an unfinished or nested TOML literal into a
 // string. Simple bracketed values such as [2001:db8::1]:443 are valid logs.
 function looksLikeTomlFragment(value: string) {
-  if (value.startsWith("[")) return !/^\[[^\[\]]*\][^\[\]]*$/.test(value);
-  if (value.startsWith("{")) return !/^\{[^{}]*\}$/.test(value);
+  if (value.startsWith("[")) return !/^\[[^\[\]{}']*\][^\[\]{}']*$/.test(value);
+  if (value.startsWith("{")) return !/^\{[^\[\]{}']*\}$/.test(value);
   if (value.startsWith("'")) return !/^'[^']*'$/.test(value);
   return false;
 }
