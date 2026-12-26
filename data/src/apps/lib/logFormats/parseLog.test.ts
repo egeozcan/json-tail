@@ -24,6 +24,12 @@ describe("parseLog", () => {
     ["level: warn", "YAML", { level: "warn" }],
     ["error:\n  name: Timeout", "YAML", { error: { name: "Timeout" } }],
     ["error: true\nmsg: retry", "YAML", { error: true, msg: "retry" }],
+    ["msg: |\n  at home\n  at work\n", "YAML", { msg: "at home\nat work\n" }],
+    [
+      "lastError: {code: 503, msg: retry}",
+      "YAML",
+      { lastError: { code: 503, msg: "retry" } },
+    ],
     [
       "{level: warn, user: {name: Ada}}",
       "YAML",
@@ -109,6 +115,10 @@ describe("parseLog", () => {
       format: "YAML",
       data: { Error: "timeout" },
     });
+    expect(parseLog("TypeError: invalid #42", "YAML")).toEqual({
+      format: "YAML",
+      data: { TypeError: "invalid" },
+    });
     expect(parseLog("true", "logfmt").format).toBe("Text");
   });
 
@@ -119,6 +129,11 @@ describe("parseLog", () => {
     "2026-06-02 12:45:15 INFO hello",
     "Error: timeout",
     "Error: timeout\n  at run (app.js:42:1)",
+    "TypeError: invalid #42",
+    "RangeError: out of range",
+    "java.lang.NullPointerException: missing order",
+    "TypeError: bad\n    at run (app.js:42:1)",
+    "Failure: timeout\n  at run (app.js:42:1)",
     "WARN: disk full",
     "https://example.com/?foo=1",
     "[INFO]",

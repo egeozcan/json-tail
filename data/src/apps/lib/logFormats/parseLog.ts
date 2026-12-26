@@ -131,11 +131,14 @@ function looksLikeYaml(input: string): boolean {
   // (including keys with spaces) can be selected explicitly in the row.
   const mapping = /^(?:[\p{L}_][\p{L}\d_.-]*|"[^"]+"|'[^']+'):\s+\S/u;
   if (!mapping.test(input)) return false;
-  const prefix =
-    /^(?:error|warn(?:ing)?|info|debug|trace|fatal|panic|exception):/i;
+  // A single exception and its stack frames can look like a YAML scalar.
+  // Parsing it would fold lines and discard a trailing "#42" as a comment.
+  const logPrefix =
+    /^(?:[^\s:]*(?:error|exception)|warn(?:ing)?|info|debug|trace|fatal|panic):/i;
+  const stackFrame = /\n[ \t]+at\s+\S/;
+  if (!logPrefix.test(input) && !stackFrame.test(input)) return true;
   return (
-    !prefix.test(input) ||
-    /^[^:]+:\s*[\[{]/.test(input) ||
+    /^[^:]+:\s*[\[{|>]/.test(input) ||
     /\n[ \t]*(?:-\s|[\p{L}_][\p{L}\d_.-]*:\s)/u.test(input)
   );
 }
