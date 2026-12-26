@@ -70,7 +70,9 @@ TOML for valid multiline assignments and arrays such as `flags=[2,4]`.
 Auto accepts simple bracketed logfmt values such as `peer=[::1]:443` but
 leaves unfinished or nested literals to TOML. Select logfmt to read
 brackets as part of the string. Short log prefixes such as `[INFO]` and
-`Error: timeout` stay as text unless you choose YAML.
+`Error: timeout` stay as text unless you choose YAML. Choose YAML for
+inline maps with empty values such as `{level: info, error: }` to see
+the empty field as `null`.
 
 **Copy log** and **Download log** keep the original record, including
 comments and whitespace, even under a JSONPath filter. Downloads use

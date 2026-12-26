@@ -25,7 +25,7 @@ const maxLength = 256 * 1024;
 const maxDepth = 64;
 const maxValues = 10_000;
 
-function parseYaml(text: string) {
+function parseYaml(text: string, auto: boolean) {
   // Bound large collections before building the YAML syntax tree. Quoted
   // strings and block scalars are single tokens regardless of punctuation.
   if (text.length > maxDepth) {
@@ -68,8 +68,9 @@ function parseYaml(text: string) {
           throw new Error("Invalid or duplicate key");
         }
         // YAML allows {broken} and {key: } as maps with implicit nulls.
-        // Leave malformed object-like logs alone unless null is explicit.
+        // Only infer a flow map from these when the user has chosen YAML.
         if (
+          auto &&
           map.flow &&
           (!value ||
             (isScalar(value) && value.source === "" && value.value === null))
@@ -154,7 +155,8 @@ function looksLikeYaml(input: string): boolean {
   if (/^(---(?:\s|$)|-\s|#|%YAML)/.test(input)) return true;
   // Avoid common log prefixes, URLs and timestamps. More ambiguous keys
   // (including keys with spaces) can be selected explicitly in the row.
-  const mapping = /^([\p{L}_][\p{L}\d_.-]*|"[^"]+"|'[^']+'):\s+\S/u.exec(input);
+  const mapping =
+    /^([\p{L}_][\p{L}\p{M}\p{N}_./-]*|"[^"]+"|'[^']+'):\s+\S/u.exec(input);
   if (!mapping) return false;
   // Severity prefixes and exceptions can look like YAML. Parsing them
   // would fold stack frames and discard a trailing "#42" as a comment.
@@ -164,7 +166,7 @@ function looksLikeYaml(input: string): boolean {
   if (!logPrefix && !stackFrame.test(input)) return true;
   return (
     /^[^:]+:\s*[\[{|>]/.test(input) ||
-    /\n[ \t]*(?:-\s|[\p{L}_][\p{L}\d_.-]*:\s)/u.test(input)
+    /\n[ \t]*(?:-\s|[\p{L}_][\p{L}\p{M}\p{N}_./-]*:\s)/u.test(input)
   );
 }
 
@@ -175,7 +177,7 @@ function candidates(input: string): Alternative[] {
   if (input.includes("=")) {
     // Prefer logfmt for count=42, TOML for multiline assignments and
     // literals. A bracketed value can still be logfmt, e.g. an IPv6 peer.
-    const key = /^[\p{L}\d_.@-]+=/u.exec(input);
+    const key = /^[\p{L}\p{N}_.@-][\p{L}\p{M}\p{N}_.@/-]*=/u.exec(input);
     const value = key ? input.slice(key[0].length) : "";
     const tomlFirst = /[\r\n]/.test(input) || /^['\[{]/.test(value);
     if (key && !tomlFirst) formats.push("logfmt");

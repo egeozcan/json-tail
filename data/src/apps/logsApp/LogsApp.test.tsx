@@ -299,6 +299,21 @@ describe("LogsApp", () => {
       expect(row.getByText('{"user.id":"42"}')).toBeTruthy();
     });
 
+    it("returns HTML to literal text after a format change", () => {
+      renderApp();
+      sendLog("html", 'body="<b>bold</b>"');
+      const row = within(screen.getByRole("article"));
+      expect(row.getByText("logfmt")).toBeTruthy();
+      fireEvent.click(row.getByRole("button", { name: "Expand log" }));
+      fireEvent.click(row.getByText("Render as HTML"));
+      expect(row.getByText("bold").tagName).toBe("B");
+      fireEvent.change(row.getByLabelText("Format"), {
+        target: { value: "TOML" },
+      });
+      expect(row.queryByText("bold")).toBeNull();
+      expect(row.getByRole("button", { name: "<b>bold</b>" })).toBeTruthy();
+    });
+
     it("copies the exact source even after filtering and changing formats", () => {
       const writeText = vi.fn(async () => {});
       vi.stubGlobal("navigator", { clipboard: { writeText } });

@@ -22,6 +22,8 @@ describe("parseLog", () => {
     ],
     ["/* note */ [1, 2,]", "JSON5", [1, 2]],
     ["level: warn", "YAML", { level: "warn" }],
+    ["k8s.io/namespace: default", "YAML", { "k8s.io/namespace": "default" }],
+    ["नमस्ते: विश्व", "YAML", { नमस्ते: "विश्व" }],
     [
       "%YAML 1.2\n---\nenabled: yes\ncount: 010",
       "YAML",
@@ -108,6 +110,31 @@ describe("parseLog", () => {
     ['msg = "time 23:59:60Z"', "TOML", { msg: "time 23:59:60Z" }],
   ] as const)("parses %s as %s", (text, format, data) => {
     expect(parseLog(text)).toEqual({ format, data });
+  });
+
+  it.each(["k8s.io/namespace", "नमस्ते", "cafe\u0301"])(
+    "detects the logfmt key %s regardless of field order",
+    (key) => {
+      const expected = {
+        format: "logfmt",
+        data: { [key]: "abc", level: "info" },
+      };
+      expect(parseLog(key + "=abc level=info")).toEqual(expected);
+      expect(parseLog("level=info " + key + "=abc")).toEqual(expected);
+    },
+  );
+
+  it("allows implicit nulls in flow mappings when YAML is selected explicitly", () => {
+    const text = "{level: info, result: {code: 200, error: }}";
+    expect(parseLog(text)).toEqual({ format: "Text", data: text });
+    expect(parseLog(text, "YAML")).toEqual({
+      format: "YAML",
+      data: { level: "info", result: { code: 200, error: null } },
+    });
+    expect(parseLog("{missing}", "YAML")).toEqual({
+      format: "YAML",
+      data: { missing: null },
+    });
   });
 
   it("preserves TOML times to nanoseconds, or the source without Temporal", () => {
