@@ -201,6 +201,24 @@ describe("LogsApp", () => {
   });
 
   describe("structured records", () => {
+    it("keeps the next draft when a previous paste finishes", async () => {
+      renderApp();
+      fireEvent.click(screen.getByRole("button", { name: "Paste log" }));
+      const box = screen.getByLabelText("Log to add") as HTMLTextAreaElement;
+      const add = screen.getByRole("button", { name: "Add log" });
+      fireEvent.change(box, { target: { value: "level=info msg=first" } });
+      fireEvent.click(add);
+      const next = "level: warn\nmsg: second";
+      fireEvent.change(box, { target: { value: next } });
+      await waitFor(() =>
+        expect(screen.getByRole("status").textContent).toBe("Log added"),
+      );
+      expect(box.value).toBe(next);
+      fireEvent.click(add);
+      expect(lastFetch().body.data).toBe(next);
+      await waitFor(() => expect(box.value).toBe(""));
+    });
+
     it("keeps a multiline paste together from submission to nested inspection", async () => {
       renderApp();
       const source =

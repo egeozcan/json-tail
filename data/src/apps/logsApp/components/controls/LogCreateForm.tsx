@@ -41,7 +41,7 @@ export const LogCreateForm: FunctionComponent<ILogFormProps> = ({
         if (!response.ok) {
           throw new Error(`the server answered ${response.status}`);
         }
-        setText("");
+        setText((draft) => (draft === text ? "" : draft));
         announce("Log added");
       })
       .catch((err: Error) => setError(`Could not add the log: ${err.message}`));
