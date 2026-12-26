@@ -112,17 +112,21 @@ describe("parseLog", () => {
     expect(parseLog(text)).toEqual({ format, data });
   });
 
-  it.each(["k8s.io/namespace", "नमस्ते", "cafe\u0301"])(
-    "detects the logfmt key %s regardless of field order",
-    (key) => {
-      const expected = {
-        format: "logfmt",
-        data: { [key]: "abc", level: "info" },
-      };
-      expect(parseLog(key + "=abc level=info")).toEqual(expected);
-      expect(parseLog("level=info " + key + "=abc")).toEqual(expected);
-    },
-  );
+  it.each([
+    "k8s.io/namespace",
+    "नमस्ते",
+    "cafe\u0301",
+    "process:pid",
+    "$trace",
+    "region+az",
+  ])("detects the logfmt key %s regardless of field order", (key) => {
+    const expected = {
+      format: "logfmt",
+      data: { [key]: "abc", level: "info" },
+    };
+    expect(parseLog(key + "=abc level=info")).toEqual(expected);
+    expect(parseLog("level=info " + key + "=abc")).toEqual(expected);
+  });
 
   it("allows implicit nulls in flow mappings when YAML is selected explicitly", () => {
     const text = "{level: info, result: {code: 200, error: }}";
@@ -245,6 +249,11 @@ describe("parseLog", () => {
     "Failure: timeout\n  at run (app.js:42:1)",
     "WARN: disk full",
     "https://example.com/?foo=1",
+    "https://example.com/path=1",
+    "/api/v1?q=search",
+    "example.com/path?q=search",
+    "#flag=true",
+    "//flag=true",
     "[INFO]",
     "[INFO] try again",
     "failed request: /app",

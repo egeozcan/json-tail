@@ -174,15 +174,15 @@ function candidates(input: string): Alternative[] {
   const formats: Alternative[] = [];
   if (/^(?:[\[{']|\/[*/])/.test(input)) formats.push("JSON5");
 
-  if (input.includes("=")) {
+  const equals = input.indexOf("=");
+  if (equals > 0) {
     // Prefer logfmt for count=42, TOML for multiline assignments and
-    // literals. A bracketed value can still be logfmt, e.g. an IPv6 peer.
-    const key = /^[\p{L}\p{N}_.@-][\p{L}\p{M}\p{N}_.@/-]*=/u.exec(input);
-    const value = key ? input.slice(key[0].length) : "";
-    const tomlFirst = /[\r\n]/.test(input) || /^['\[{]/.test(value);
-    if (key && !tomlFirst) formats.push("logfmt");
+    // literals. Let the logfmt scanner validate every key, including the first.
+    const tomlFirst =
+      /[\r\n]/.test(input) || /^['\[{]/.test(input.slice(equals + 1));
+    if (!tomlFirst) formats.push("logfmt");
     if (!input.startsWith("{")) formats.push("TOML");
-    if (key && tomlFirst) formats.push("logfmt");
+    if (tomlFirst) formats.push("logfmt");
   }
   if (looksLikeYaml(input)) formats.push("YAML");
   return formats;

@@ -24,6 +24,14 @@ export function parseLogfmt(text: string, auto: boolean) {
       return undefined;
     }
     const [, key, quoted, bare] = match;
+    // URLs, paths and comments may contain an equals sign. Only treat
+    // these as fields when explicitly asked to read the record as logfmt.
+    if (
+      auto &&
+      (/^[#/;]/.test(key) || key.includes("://") || key.includes("?"))
+    ) {
+      return undefined;
+    }
     if (auto && bare && looksLikeTomlFragment(bare)) return undefined;
     fields[key] = quoted === undefined ? bare : JSON.parse('"' + quoted + '"');
   }
