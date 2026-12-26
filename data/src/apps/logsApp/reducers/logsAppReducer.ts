@@ -18,6 +18,7 @@ export function logsAppReducer(
       const log: ILog = {
         id: action.data.logId,
         data: action.data.logData,
+        source: action.data.source,
         status: action.data.status,
         time: action.data.time,
       };

@@ -1,0 +1,190 @@
+import { parseLog } from "./parseLog";
+
+describe("parseLog", () => {
+  it.each([
+    [' {"id":12345678901234567890} ', { id: 12345678901234567890n }],
+    ["false", false],
+    ["0", 0],
+    ["null", null],
+    ['""', ""],
+    ['"level=info"', "level=info"],
+    ['[null,{"msg":"ok"}]', [null, { msg: "ok" }]],
+  ] as const)("keeps JSON precedence for %s", (text, data) => {
+    expect(parseLog(text)).toEqual({ format: "JSON", data });
+  });
+
+  it.each([
+    ["{level:'info', status:0xC8,}", "JSON5", { level: "info", status: 200 }],
+    [
+      "// first line\n{\n user: {name: 'Ada'},\n tags: ['red',],\n}",
+      "JSON5",
+      { user: { name: "Ada" }, tags: ["red"] },
+    ],
+    ["/* note */ [1, 2,]", "JSON5", [1, 2]],
+    ["level: warn", "YAML", { level: "warn" }],
+    ["error:\n  name: Timeout", "YAML", { error: { name: "Timeout" } }],
+    ["error: true\nmsg: retry", "YAML", { error: true, msg: "retry" }],
+    [
+      "{level: warn, user: {name: Ada}}",
+      "YAML",
+      { level: "warn", user: { name: "Ada" } },
+    ],
+    ["- null\n- ok", "YAML", [null, "ok"]],
+    ["[red, blue]", "YAML", ["red", "blue"]],
+    [
+      "# deployment\n---\nlevel: info\nuser:\n  name: Ada\n  id: 12345678901234567890\nmsg: |\n  first\n  second\n",
+      "YAML",
+      {
+        level: "info",
+        user: { name: "Ada", id: 12345678901234567890n },
+        msg: "first\nsecond\n",
+      },
+    ],
+    [
+      "items:\n  - ok: true\n    status: 201\n  - ok: false\n    status: 403",
+      "YAML",
+      {
+        items: [
+          { ok: true, status: 201 },
+          { ok: false, status: 403 },
+        ],
+      },
+    ],
+    ["user.id = 42", "TOML", { user: { id: 42 } }],
+    ['user={name="Ada", id=3}', "TOML", { user: { name: "Ada", id: 3 } }],
+    ["items=[1, 2]", "TOML", { items: [1, 2] }],
+    [
+      '[user]\nid=9223372036854775807\nbirth = 1985-04-12\nmsg = """\nfirst\nsecond"""',
+      "TOML",
+      {
+        user: {
+          id: 9223372036854775807n,
+          birth: "1985-04-12",
+          msg: "first\nsecond",
+        },
+      },
+    ],
+    ['level="info"\nready=true', "TOML", { level: "info", ready: true }],
+    [
+      '  level=warn msg="slow query" duration=014ms user.id=00042  ',
+      "logfmt",
+      {
+        level: "warn",
+        msg: "slow query",
+        duration: "014ms",
+        "user.id": "00042",
+      },
+    ],
+    [
+      'level=info\tmsg="a \\"quote\\" \\\\ ok\\nnext"\nurl=https://a.test?q=v empty=',
+      "logfmt",
+      {
+        level: "info",
+        msg: 'a "quote" \\ ok\nnext',
+        url: "https://a.test?q=v",
+        empty: "",
+      },
+    ],
+    ["msg= level=info", "logfmt", { msg: "", level: "info" }],
+    ["msg=can't", "logfmt", { msg: "can't" }],
+    ["msg='literal'", "TOML", { msg: "literal" }],
+  ] as const)("parses %s as %s", (text, format, data) => {
+    expect(parseLog(text)).toEqual({ format, data });
+  });
+
+  it("can override an ambiguous format, or view the exact source", () => {
+    const text = "  count=42  ";
+    expect(parseLog(text)).toEqual({ format: "logfmt", data: { count: "42" } });
+    expect(parseLog(text, "TOML")).toEqual({
+      format: "TOML",
+      data: { count: 42 },
+    });
+    expect(parseLog(text, "Text")).toEqual({ format: "Text", data: text });
+    expect(parseLog(text, "JSON")).toEqual({ format: "Text", data: text });
+    expect(parseLog("[INFO]", "YAML")).toEqual({
+      format: "YAML",
+      data: ["INFO"],
+    });
+    expect(parseLog("Error: timeout", "YAML")).toEqual({
+      format: "YAML",
+      data: { Error: "timeout" },
+    });
+    expect(parseLog("true", "logfmt").format).toBe("Text");
+  });
+
+  it.each([
+    "",
+    "  ",
+    "does not parse",
+    "2026-06-02 12:45:15 INFO hello",
+    "Error: timeout",
+    "Error: timeout\n  at run (app.js:42:1)",
+    "WARN: disk full",
+    "https://example.com/?foo=1",
+    "[INFO]",
+    "[INFO] try again",
+    "failed request: /app",
+    "at run:42",
+    "hello foo=bar",
+    "{broken}",
+    "{bad: }",
+    '{"msg":',
+    "{key: value, missing}",
+    "{level: warn",
+    "level: [broken",
+    "level: warn\nlevel: info",
+    "[config]\nkey = [1,",
+    "items=[1,",
+    "x = NaN",
+    "value = inf",
+    "{id: 9007199254740993}",
+    "{a: NaN}",
+    "a: !app 21",
+    "a: !!binary SGVsbG8=",
+    "a: &a [*a]",
+    "a: &a foo\nb: *a",
+    "a: 1\n---\nb: 2",
+    "# comment",
+    'msg="oops',
+    'a=1 msg="hi"junk',
+    'msg="\\q"',
+    "a=1 stray",
+    "level=a level=b",
+    "broken = ",
+    "<event>unrecognized</event>",
+    "foo,bar,baz",
+  ])("falls back to the full original text for %j", (text) => {
+    expect(parseLog(text)).toEqual({ format: "Text", data: text });
+  });
+
+  it.each([
+    "__proto__=x constructor=y",
+    "__proto__: x\nconstructor: y",
+    "__proto__ = 'x'\nconstructor = 'y'",
+    "{__proto__: 'x', constructor: 'y'}",
+  ])("keeps prototype-like keys as own properties for %s", (text) => {
+    const { data } = parseLog(text);
+    expect(Object.getPrototypeOf(data)).toBe(Object.prototype);
+    expect(data).toEqual({ ["__proto__"]: "x", constructor: "y" });
+  });
+
+  it("limits the work done on non-JSON input without truncating records", () => {
+    const huge = "x".repeat(256 * 1024);
+    const json = JSON.stringify({ msg: huge });
+    expect(parseLog(json)).toEqual({ format: "JSON", data: { msg: huge } });
+    const punctuation = "[".repeat(500);
+    expect(parseLog('msg: "' + punctuation + '"')).toEqual({
+      format: "YAML",
+      data: { msg: punctuation },
+    });
+    for (const text of [
+      "msg=" + huge,
+      "a: " + "[".repeat(150) + "ok" + "]".repeat(150),
+      "a = " + "[".repeat(100) + "0" + "]".repeat(100),
+      "{a:" + "[".repeat(100) + "0" + "]".repeat(100) + "}",
+      "list: [" + "x,".repeat(10_001) + "]",
+    ]) {
+      expect(parseLog(text)).toEqual({ format: "Text", data: text });
+    }
+  });
+});

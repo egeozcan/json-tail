@@ -244,9 +244,17 @@ func (s *server) handleDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
+	// Send the exact record, independent of how the browser interpreted it.
+	body := []byte(text)
+	if json.Valid(body) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Disposition", `attachment; filename="log.json"`)
+	} else {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="log.txt"`)
+	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	_, _ = w.Write([]byte(text))
+	_, _ = w.Write(body)
 }
 
 func (s *server) handleDelete(w http.ResponseWriter, r *http.Request) {

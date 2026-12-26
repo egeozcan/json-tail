@@ -21,6 +21,10 @@ function toPathArray(path: string): (string | number)[] {
  * e.g. `[{ path: ["$", "items", 0], value: … }]`. Throws on an invalid path.
  */
 export function queryNodes(data: unknown, path: string): JsonPathNode[] {
+  // jsonpath-plus treats a falsy root as a missing input.
+  if (!data) {
+    return path === "$" ? [{ path: ["$"], value: data }] : [];
+  }
   const results = JSONPath({
     path,
     json: data as object,

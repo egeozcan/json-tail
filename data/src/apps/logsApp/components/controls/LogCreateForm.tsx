@@ -19,6 +19,12 @@ const Form = styled.form`
   ${FieldLabel}, ${FieldError} {
     grid-column: 1 / -1;
   }
+
+  small {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: 12px;
+  }
 `;
 
 export const LogCreateForm: FunctionComponent<ILogFormProps> = ({
@@ -47,7 +53,7 @@ export const LogCreateForm: FunctionComponent<ILogFormProps> = ({
       <TextArea
         id={`${id}-text`}
         aria-invalid={error !== undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={error ? `${id}-error` : `${id}-hint`}
         placeholder='{"level":"info","msg":"pasted by hand"}'
         value={text}
         autoFocus
@@ -56,6 +62,10 @@ export const LogCreateForm: FunctionComponent<ILogFormProps> = ({
       <Button type="submit" $primary>
         Add log
       </Button>
+      <small id={`${id}-hint`}>
+        Paste one record in JSON, JSON5, YAML, TOML, logfmt or plain text.
+        Multiple lines stay together.
+      </small>
       {error ? (
         <FieldError id={`${id}-error`} role="alert">
           {error}

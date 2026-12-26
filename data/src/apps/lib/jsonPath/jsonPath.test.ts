@@ -10,6 +10,11 @@ const data = {
 };
 
 describe("queryNodes", () => {
+  it.each([null, false, 0, ""])("keeps the root value %j", (value) => {
+    expect(queryNodes(value, "$")).toEqual([{ path: ["$"], value }]);
+    expect(queryNodes(value, "$.missing")).toEqual([]);
+  });
+
   it("returns values with their path arrays", () => {
     expect(queryNodes(data, "$.store.book[*].title")).toEqual([
       { path: ["$", "store", "book", 0, "title"], value: "A" },

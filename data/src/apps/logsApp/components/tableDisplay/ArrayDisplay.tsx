@@ -15,18 +15,16 @@ export interface IArrayDisplayProps extends ITableDisplayTreeProps {
 export const ArrayDisplay: FunctionComponent<
   PropsWithChildren<IArrayDisplayProps>
 > = ({ arr, path = [] }) => {
-  if (arr.length === 0) {
-    return <BaseTable />;
-  }
-
-  const firstRow = arr[0];
-  const titles = Object.keys(firstRow as object);
-
-  const notSuitableForTableView =
-    !isObjectWithGivenKeys(firstRow) ||
-    arr.some((el) => !isObjectWithGivenKeys(el, titles));
-
   return useMemo(() => {
+    if (arr.length === 0) return <BaseTable />;
+
+    const firstRow = arr[0];
+    const titles = isObjectWithGivenKeys(firstRow)
+      ? Object.keys(firstRow as object)
+      : [];
+    const notSuitableForTableView =
+      !titles.length || arr.some((el) => !isObjectWithGivenKeys(el, titles));
+
     // A list: each element under its index.
     if (notSuitableForTableView) {
       return (
@@ -81,5 +79,5 @@ export const ArrayDisplay: FunctionComponent<
         })}
       </BaseTable>
     );
-  }, [arr]);
+  }, [arr, path]);
 };

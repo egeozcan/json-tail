@@ -59,6 +59,13 @@ const lastFetch = () => {
   return { url, body: JSON.parse(init.body) };
 };
 
+function filterBy(path: string) {
+  fireEvent.change(screen.getByLabelText("JSONPath filter"), {
+    target: { value: path },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Apply filter" }));
+}
+
 describe("LogsApp", () => {
   it("shows each streamed log with the server's timestamp", () => {
     renderApp();
@@ -68,7 +75,7 @@ describe("LogsApp", () => {
 
     expect(logTitles()).toEqual([
       `${DATE} {"level":"info","msg":"started"}`,
-      `${DATE} "not json at all"`,
+      `${DATE} not json at all`,
     ]);
   });
 
@@ -191,6 +198,133 @@ describe("LogsApp", () => {
     fireEvent.change(select, { target: { value: "2" } });
 
     expect(select.value).toBe("2");
+  });
+
+  describe("structured records", () => {
+    it("keeps a multiline paste together from submission to nested inspection", async () => {
+      renderApp();
+      const source =
+        "level: warn\nuser:\n  name: Ada\nmsg: |\n  hello\n  world\n";
+      fireEvent.click(screen.getByRole("button", { name: "Paste log" }));
+      const box = screen.getByLabelText("Log to add");
+      fireEvent.change(box, { target: { value: source } });
+      fireEvent.click(screen.getByRole("button", { name: "Add log" }));
+      expect(lastFetch()).toEqual({ url: "/log", body: { data: source } });
+      await waitFor(() => expect((box as HTMLTextAreaElement).value).toBe(""));
+      sendLog("pasted", lastFetch().body.data);
+
+      const row = screen.getByRole("article", { name: /warn log/ });
+      expect(within(row).getByText("YAML")).toBeTruthy();
+      fireEvent.change(screen.getByLabelText("Depth"), {
+        target: { value: "1" },
+      });
+      fireEvent.click(within(row).getByRole("button", { name: "Expand log" }));
+      expect(
+        within(row).getByRole("option", { name: "Auto (YAML)" }),
+      ).toBeTruthy();
+      expect(within(row).queryByText("Ada")).toBeNull();
+      fireEvent.click(within(row).getByRole("button", { name: "Expand user" }));
+      fireEvent.click(within(row).getByRole("button", { name: "Ada" }));
+      expect(within(row).getByText("user.name")).toBeTruthy();
+      expect(
+        within(row).getByRole("button", { name: /hello\s+world/ }).textContent,
+      ).toBe("hello\nworld\n");
+      filterBy("$.msg");
+      expect(within(row).queryByText("user.name")).toBeNull();
+      expect(
+        within(row).getByText("Click on a value to show the path"),
+      ).toBeTruthy();
+    });
+
+    it("changes one row, preserves the choice, and can restore automatic detection", () => {
+      renderApp();
+      sendLog("first", "user.id=42");
+      sendLog("second", "user.id=99");
+      const row = within(logRow("42"));
+      const expand = () =>
+        fireEvent.click(row.getByRole("button", { name: "Expand log" }));
+      const collapse = () =>
+        fireEvent.click(row.getByRole("button", { name: "Collapse log" }));
+      const select = () =>
+        row.getByRole("combobox", { name: "Format" }) as HTMLSelectElement;
+      expect(row.getByText("logfmt")).toBeTruthy();
+      filterBy("$['user.id']");
+      expect(logTitles().every((title) => title.includes('"user.id"'))).toBe(
+        true,
+      );
+
+      expand();
+      select().focus();
+      fireEvent.change(select(), { target: { value: "TOML" } });
+      expect(document.activeElement).toBe(select());
+      sendLog("third", "level: info");
+      filterBy("$.user.id");
+      collapse();
+      expect(row.getByText("TOML*")).toBeTruthy();
+      expect(logTitles().map((t) => t.slice(DATE.length + 1))).toEqual([
+        '[{"path":["$","user","id"],"value":42}]',
+        "[]",
+        "[]",
+      ]);
+      expand();
+      expect(select().value).toBe("TOML");
+      fireEvent.change(select(), { target: { value: "JSON" } });
+      expect(row.getByRole("alert").textContent).toContain(
+        "Showing the original text",
+      );
+      expect(row.getByText("user.id=42")).toBeTruthy();
+      fireEvent.change(select(), { target: { value: "Auto" } });
+      expect(row.queryByRole("alert")).toBeNull();
+      collapse();
+      filterBy("");
+      expect(row.getByText("logfmt")).toBeTruthy();
+      expect(row.getByText('{"user.id":"42"}')).toBeTruthy();
+    });
+
+    it("copies the exact source even after filtering and changing formats", () => {
+      const writeText = vi.fn(async () => {});
+      vi.stubGlobal("navigator", { clipboard: { writeText } });
+      renderApp();
+      const source = " // comment\n{level:'info', msg:'here',}\n";
+      sendLog("first", source);
+      filterBy("$.msg");
+      const row = within(screen.getByRole("article", { name: /info log/ }));
+      const copy = () =>
+        fireEvent.click(row.getByRole("button", { name: "Copy log" }));
+      copy();
+      expect(writeText).toHaveBeenLastCalledWith(source);
+      fireEvent.click(row.getByRole("button", { name: "Expand log" }));
+      fireEvent.change(row.getByLabelText("Format"), {
+        target: { value: "Text" },
+      });
+      expect(
+        row.getByRole("link", { name: "Download log" }).getAttribute("href"),
+      ).toBe("/download?logId=first");
+      expect(row.getByText(/comment/).textContent).toBe(source);
+      expect(screen.queryByRole("article", { name: /info log/ })).toBeNull();
+      copy();
+      expect(writeText).toHaveBeenCalledTimes(2);
+      expect(writeText).toHaveBeenLastCalledWith(source);
+    });
+
+    it.each(["- null\n- ok", '[null,"ok"]'])(
+      "can expand %j and continue streaming",
+      (text) => {
+        renderApp();
+        sendLog("first", text);
+        fireEvent.click(screen.getByRole("button", { name: "Expand log" }));
+        expect(screen.getByRole("button", { name: "null" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "ok" })).toBeTruthy();
+        sendLog("bad", "{broken");
+        sendLog("good", 'level=info msg="next log"');
+        filterBy("$.msg");
+        expect(screen.getByText("{broken")).toBeTruthy();
+        expect(screen.getByText(/next log/)).toBeTruthy();
+        expect(screen.getAllByRole("article")).toHaveLength(3);
+        filterBy("");
+        expect(screen.getByRole("button", { name: "ok" })).toBeTruthy();
+      },
+    );
   });
 
   describe("accessibility", () => {
