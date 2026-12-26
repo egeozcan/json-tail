@@ -62,8 +62,9 @@ export const LogList: FunctionComponent<PropsWithChildren<ILogListProps>> = ({
   >
     {logs.length === 0 ? (
       <Empty>
-        <strong>No log lines yet.</strong> New lines from the files you tail
-        appear here as they are written. Add a file or paste a log above.
+        <strong>No log lines yet.</strong> Tail a file or paste a log above.
+        Each line can be JSON, JSON5, YAML, TOML, logfmt or plain text. Expand a
+        log to change its format.
       </Empty>
     ) : null}
     {logs.map((log) => (

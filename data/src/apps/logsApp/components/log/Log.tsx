@@ -1,5 +1,5 @@
 import type { FunctionComponent, PropsWithChildren } from "react";
-import { useId, useMemo, useRef } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 import { LogStatus } from "./enums/LogStatus";
 import type { ILog } from "../../interfaces/ILog";
@@ -10,10 +10,12 @@ import { DownloadButton } from "../common/buttons/DownloadButton";
 import { ButtonWrapper } from "../common/buttons/ButtonWrapper";
 import { chevronIcon } from "../common/icons/chevronIcon";
 import { DeleteButton } from "../common/buttons/DeleteButton";
-import { formatClock, severityOf } from "./logMeta";
+import { formatClock, severityOf } from "../../../lib/logMeta";
 import { ScrollArea } from "./ScrollArea";
 import { announce } from "../../../lib/announce/announce";
 import { stringifyJson } from "../../../lib/json/losslessJson";
+import { parseLog, type FormatChoice } from "../../../lib/logFormats/parseLog";
+import { LogFormatControl } from "./LogFormatControl";
 
 export interface ILogProps {
   log: ILog;
@@ -27,7 +29,7 @@ export interface ILogProps {
 
 function getNodes(data: unknown, pathSelector: string) {
   try {
-    return queryNodes(data || {}, pathSelector);
+    return queryNodes(data, pathSelector);
   } catch (e) {
     console.error(e);
     return data;
@@ -74,19 +76,46 @@ const Toggle = styled(ButtonWrapper)`
 `;
 
 const Summary = styled.div`
+  display: flex;
+  gap: 12px;
   padding: 7px 0;
   font: 13px/18px var(--font-data);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   cursor: pointer;
   user-select: none;
+
+  .logSummary {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
   &.removing {
     cursor: default;
     color: var(--muted);
     font-family: var(--font-ui);
   }
+`;
+
+const FormatLabel = styled.span`
+  flex: 0 0 54px;
+  align-self: center;
+  text-align: center;
+  font: 500 11px/18px var(--font-data);
+  color: var(--muted);
+  background: var(--surface-sunk);
+  border-radius: 4px;
+
+  &[data-manual="true"] {
+    color: var(--accent);
+    background: var(--accent-tint);
+  }
+`;
+
+const OriginalText = styled.pre`
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 13px/18px var(--font-data);
 `;
 
 const Detail = styled(ScrollArea)`
@@ -138,13 +167,25 @@ const Row = styled.article`
 
   /* On narrow screens and at high zoom the log text gets its own line. */
   @media (max-width: 560px) {
-    grid-template-columns: 3px 92px 28px minmax(0, 1fr) auto;
+    grid-template-columns: 3px auto 28px minmax(0, 1fr) auto;
+    column-gap: 4px;
+    padding-right: 4px;
     grid-template-areas:
-      "edge clock toggle . actions"
+      "edge clock toggle format actions"
       "edge body body body body";
 
-    ${Summary} {
-      padding-top: 0;
+    ${Summary}:not(.removing) {
+      display: contents;
+    }
+
+    ${FormatLabel} {
+      grid-area: format;
+      width: min(54px, 100%);
+    }
+
+    .logSummary {
+      grid-area: body;
+      padding: 0 4px 7px;
       white-space: normal;
       overflow-wrap: anywhere;
       display: -webkit-box;
@@ -153,7 +194,7 @@ const Row = styled.article`
     }
 
     ${Summary}, ${Detail} {
-      padding-left: 8px;
+      padding-left: 4px;
     }
   }
 `;
@@ -168,8 +209,13 @@ export const Log: FunctionComponent<PropsWithChildren<ILogProps>> = ({
 }) => {
   const logIsShown = log.status === LogStatus.Shown;
   const isUnloading = log.status === LogStatus.Unloading;
-  const data = pathSelector ? getNodes(log.data || {}, pathSelector) : log.data;
-  const severity = severityOf(log.data);
+  const [choice, setChoice] = useState<FormatChoice>("Auto");
+  const { source } = log;
+  const override = useMemo(
+    () =>
+      source && choice !== "Auto" ? parseLog(source.text, choice) : undefined,
+    [source, choice],
+  );
   const id = useId();
   const rowRef = useRef<HTMLElement>(null);
 
@@ -186,19 +232,62 @@ export const Log: FunctionComponent<PropsWithChildren<ILogProps>> = ({
     target?.focus();
   };
 
-  const body = isUnloading ? (
-    <Summary className="removing">Removing...</Summary>
-  ) : logIsShown ? (
-    <Detail label={`Details of the log at ${formatClock(log.time)}`}>
-      <TableDisplay path={[]} maxLevel={maxLevel} displayObject={data} />
-    </Detail>
-  ) : (
-    <Summary id={`${id}-summary`} className="logSummary" onClick={toggleState}>
-      {titleSelector(data)}
-    </Summary>
-  );
-
+  // Appending a log shouldn't re-run filters or serialize every earlier log.
   return useMemo(() => {
+    const format = override?.format ?? source?.format;
+    const value = override ? override.data : log.data;
+    const original = format === "Text" ? source?.text : undefined;
+    const data =
+      pathSelector && original === undefined
+        ? getNodes(value, pathSelector)
+        : value;
+    const severity = severityOf(value);
+    const body = isUnloading ? (
+      <Summary className="removing">Removing...</Summary>
+    ) : logIsShown ? (
+      <Detail label={`Details of the log at ${formatClock(log.time)}`}>
+        {source && (
+          <LogFormatControl
+            detected={source.format}
+            choice={choice}
+            failed={!!override && format !== choice}
+            onChange={setChoice}
+          />
+        )}
+        {original !== undefined ? (
+          <OriginalText>
+            {original.trim() ? original : JSON.stringify(original)}
+          </OriginalText>
+        ) : (
+          <TableDisplay
+            key={`${choice}:${pathSelector ?? ""}`}
+            path={[]}
+            maxLevel={maxLevel}
+            displayObject={data}
+          />
+        )}
+      </Detail>
+    ) : (
+      <Summary id={`${id}-summary`} onClick={toggleState}>
+        {format && (
+          <FormatLabel
+            data-manual={!!override}
+            title={
+              override
+                ? `Selected format: ${choice}`
+                : "Expand to change format"
+            }
+          >
+            {format}
+            {override ? "*" : ""}
+          </FormatLabel>
+        )}
+        <span className="logSummary">
+          {original?.trim() ? original : titleSelector(data)}
+        </span>
+      </Summary>
+    );
+
     const classes = ["logContainer"];
     if (logIsShown) classes.push("expanded");
     if (isUnloading) classes.push("removing");
@@ -238,10 +327,10 @@ export const Log: FunctionComponent<PropsWithChildren<ILogProps>> = ({
           {isUnloading ? null : (
             <>
               <TextCopyButton
-                getCopyString={() => stringifyJson(log.data)}
+                getCopyString={() => source?.text ?? stringifyJson(log.data)}
                 onCopied={() => announce("Log copied")}
               />
-              <DownloadButton getUrl={() => `/download?logId=${log.id}`} />
+              <DownloadButton href={`/download?logId=${log.id}`} />
             </>
           )}
           <DeleteButton
@@ -256,5 +345,5 @@ export const Log: FunctionComponent<PropsWithChildren<ILogProps>> = ({
         </Actions>
       </Row>
     );
-  }, [log, titleSelector, maxLevel, pathSelector]);
+  }, [log, titleSelector, maxLevel, pathSelector, choice, override]);
 };

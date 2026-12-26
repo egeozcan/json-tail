@@ -40,6 +40,7 @@ describe("useWebSocketLogSourceEffect", () => {
       data: {
         logId: "abc",
         logData: { level: "info", msg: "hi" },
+        source: { text: serverMessage.data, format: "JSON" },
         status: LogStatus.Minimized,
         time: new Date("2026-01-02T03:04:05Z"),
       },
@@ -55,6 +56,42 @@ describe("useWebSocketLogSourceEffect", () => {
     });
 
     expect(dispatch.mock.calls[0][0].data.logData).toBe("plain text");
+  });
+
+  it("detects each record independently and keeps the original text", () => {
+    const { dispatch } = setup();
+    const records = [
+      [" {name: 'Ada',} ", "JSON5", { name: "Ada" }],
+      [
+        "level: warn\nuser:\n  name: Lin\n",
+        "YAML",
+        { level: "warn", user: { name: "Lin" } },
+      ],
+      ["a: &a [*a]", "Text", "a: &a [*a]"],
+      ["[user]\nid = 42", "TOML", { user: { id: 42 } }],
+      ["{broken", "Text", "{broken"],
+      [
+        'level=info msg="still here"',
+        "logfmt",
+        { level: "info", msg: "still here" },
+      ],
+      ['{"id":12345678901234567890}', "JSON", { id: 12345678901234567890n }],
+    ];
+    const frame = records.map(([data], i) =>
+      JSON.stringify({ ...serverMessage, id: String(i), data }),
+    );
+    frame.splice(2, 0, "null", '{"data":{}}');
+    FakeWebSocket.get("/tail").receive(frame.join("\n"));
+
+    expect(dispatch.mock.calls.map(([{ data }]) => data)).toEqual(
+      records.map(([text, format, logData], i) =>
+        expect.objectContaining({
+          logId: String(i),
+          logData,
+          source: { text, format },
+        }),
+      ),
+    );
   });
 
   it("uses the server's timestamp rather than the arrival time", () => {

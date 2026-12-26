@@ -53,13 +53,12 @@ describe("Log", () => {
     expect(writeText).toHaveBeenCalledWith('{"a":1,"b":2}');
   });
 
-  it("opens the server's download URL for the log", () => {
-    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+  it("links directly to the original record for download", () => {
     render(<Log log={makeLog({ a: 1 })} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Download log" }));
-
-    expect(open).toHaveBeenCalledWith("/download?logId=42");
+    const link = screen.getByRole("link", { name: "Download log" });
+    expect(link.getAttribute("href")).toBe("/download?logId=42");
+    expect(link.hasAttribute("download")).toBe(true);
   });
 
   it("expands and collapses with a native button, so keyboards work too", () => {

@@ -1,6 +1,7 @@
 import { LogStatus } from "../components/log/enums/LogStatus";
 import { AppActionTypes } from "../enums/AppActionTypes";
 import { ILoggedFile } from "./IAppState";
+import type { ILog } from "./ILog";
 
 export interface IAppAction {
   type: AppActionTypes;
@@ -16,6 +17,7 @@ export interface IAddAction extends IAppAction {
   data: {
     logId: number;
     logData: unknown;
+    source?: ILog["source"];
     status: LogStatus;
     time: Date;
   };

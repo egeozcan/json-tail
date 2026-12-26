@@ -1,20 +1,16 @@
-import { ButtonWrapper } from "./ButtonWrapper";
+import { IconButton } from "../controls";
 import { downloadIcon } from "../icons/downloadIcon";
-import type { FunctionComponent, PropsWithChildren } from "react";
-import { useCallback } from "react";
 
-export interface LogDownloadButtonProps {
-  getUrl: () => string;
-}
-
-export const DownloadButton: FunctionComponent<
-  PropsWithChildren<LogDownloadButtonProps>
-> = ({ getUrl }) => {
-  const callback = useCallback(() => window.open(getUrl()), [getUrl]);
-
+export function DownloadButton({ href }: { href: string }) {
   return (
-    <ButtonWrapper onClick={callback} label="Download log">
+    <IconButton
+      as="a"
+      href={href}
+      download
+      aria-label="Download log"
+      title="Download log"
+    >
       {downloadIcon}
-    </ButtonWrapper>
+    </IconButton>
   );
-};
+}

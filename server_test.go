@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -117,6 +119,47 @@ func TestNewClientsReceiveBacklog(t *testing.T) {
 	}
 	if got := readJSON[message](t, logs).Text; got != "second" {
 		t.Fatalf("second message = %q", got)
+	}
+}
+
+func TestDownloadOriginalRecord(t *testing.T) {
+	for _, tt := range []struct {
+		name, source, contentType, filename string
+	}{
+		{"JSON", "  {\"id\":12345678901234567890}  ", "application/json", "log.json"},
+		{"YAML", "# café\nlevel: info\nmsg: |\n  a\n  b\n", "text/plain; charset=utf-8", "log.txt"},
+		{"JSON5", "{name:'Ada',}", "text/plain; charset=utf-8", "log.txt"},
+		{"text", "<p>text</p>", "text/plain; charset=utf-8", "log.txt"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			_, ts := newTestServer(t)
+			logs := dial(t, ts, "/tail")
+			payload, err := json.Marshal(map[string]string{"data": tt.source})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resp := post(t, ts, "/log", string(payload)); resp.StatusCode != http.StatusNoContent {
+				t.Fatalf("upload status = %d", resp.StatusCode)
+			}
+			msg := readJSON[message](t, logs)
+			if msg.Text != tt.source {
+				t.Fatalf("streamed %q, want %q", msg.Text, tt.source)
+			}
+			resp, err := http.Get(ts.URL + "/download?logId=" + msg.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != tt.contentType ||
+				resp.Header.Get("X-Content-Type-Options") != "nosniff" ||
+				resp.Header.Get("Content-Disposition") != `attachment; filename="`+tt.filename+`"` {
+				t.Fatalf("download: %s, headers %v", resp.Status, resp.Header)
+			}
+			got, err := io.ReadAll(resp.Body)
+			if err != nil || string(got) != tt.source {
+				t.Fatalf("downloaded %q, want %q, err = %v", got, tt.source, err)
+			}
+		})
 	}
 }
 

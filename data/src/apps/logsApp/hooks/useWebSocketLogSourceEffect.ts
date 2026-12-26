@@ -5,21 +5,13 @@ import type { AppAction } from "../interfaces/IAppAction";
 import { LogStatus } from "../components/log/enums/LogStatus";
 import { AppActionTypes } from "../enums/AppActionTypes";
 import { webSocketUrl } from "../../lib/webSocketUrl";
-import { parseJson } from "../../lib/json/losslessJson";
+import { parseLog } from "../../lib/logFormats/parseLog";
 
 interface ServerMessage {
   id: number;
   data: string;
   path?: string;
   date?: string;
-}
-
-function parseData(text: string): unknown {
-  try {
-    return parseJson(text);
-  } catch {
-    return text;
-  }
 }
 
 export default function useWebSocketLogSourceEffect(
@@ -44,12 +36,15 @@ export default function useWebSocketLogSourceEffect(
           continue;
         }
 
+        if (typeof message?.data !== "string") continue;
+        const { data, format } = parseLog(message.data);
         dispatch(
           createLog(
-            parseData(message.data),
+            data,
             LogStatus.Minimized,
             message.id,
             message.date ? new Date(message.date) : null,
+            { text: message.data, format },
           ),
         );
       }

@@ -4,8 +4,8 @@
 
 ![Screenshot of the app](json_tail.png "JSON-tail GUI")
 
-It tails files and displays every line, parsing valid JSON lines and
-displaying them as a table.
+It tails files and displays every line. JSON, JSON5, YAML, TOML and logfmt
+records expand into tables, even when they share a file with plain text.
 
 The backend is written in Go; the front-end is a React app that is
 embedded in the produced binary. JSON-tail is a single executable that
@@ -15,7 +15,7 @@ opens the UI in your default browser.
 
 - Tail several files at once, from the command line or the UI. Files that
   are rotated (moved away and recreated) or truncated keep being followed.
-- Expand any JSON line into a nested table; click a value to see its path.
+- Expand a structured log into a nested table and click a value to see its path.
 - Filter what each log shows with a [JSONPath](https://github.com/JSONPath-Plus/JSONPath)
   expression such as `$.user.name` or `$..items[?(@.price < 10)]`.
 - Limit how deep nested values are expanded.
@@ -35,6 +35,58 @@ opens the UI in your default browser.
 | `-openBrowser` | `true`      | Open the UI in the default browser on start.                             |
 
 Press Ctrl+C to stop.
+
+### Log formats
+
+Each line in a tailed file is a separate record. Use **Paste log** to add
+a whole multiline document as one record. For example, try these lines
+together in a file.
+
+```text
+{"level":"info","msg":"Started"}
+{level:'debug', msg:'Checking inventory',}
+{level: warn, user: {name: Ada}, msg: Stock low}
+order = { id = 42, items = ["tea", "coffee"] }
+level=info msg="Order placed" user.id=0042
+```
+
+The label on each row shows the detected format. Expand the row and
+change **Format** to override it, or choose **Text** to read the original.
+An asterisk marks a manual choice. It affects only that row in this browser
+until you select **Auto** or reload. If a format cannot read the record,
+the original text stays visible.
+
+| Format | How Auto reads the examples |
+| ------ | --------------------------- |
+| JSON | Tried first, including scalar values and large integer IDs. |
+| JSON5 | Allows comments, unquoted keys, single quotes and trailing commas. |
+| YAML | Reads a single YAML 1.2 mapping or sequence. Use `$.user.name` on the third line. |
+| TOML | Handles tables, arrays and dotted keys. Dates and times display as strings. |
+| logfmt | Reads space-separated `key=value` pairs as strings. Use double quotes for spaces and JSON escapes. Dots are literal, so use `$['user.id']` on the last line. |
+
+Some inputs fit more than one format. Auto reads `count=42` as logfmt
+(the string `"42"`) and `count = 42` as TOML (the number `42`). It prefers
+TOML for valid multiline assignments and arrays such as `flags=[2,4]`.
+Auto accepts simple bracketed logfmt values such as `peer=[::1]:443` but
+leaves unfinished or nested literals to TOML. Select logfmt to read
+brackets as part of the string. Short log prefixes such as `[INFO]` and
+`Error: timeout` stay as text unless you choose YAML. Choose YAML for
+inline maps with empty values such as `{level: info, error: }` to see
+the empty field as `null`.
+
+**Copy log** and **Download log** keep the original record, including
+comments and whitespace, even under a JSONPath filter. Downloads use
+`log.json` for valid JSON and `log.txt` otherwise. Plain text stays visible
+when you filter structured records.
+
+Alternative formats fall back to text above 262,144 UTF-16 code units,
+64 levels of nesting or 10,000 values. YAML 1.1 directives, aliases, custom
+tags and streams of multiple documents are unsupported. Duplicate logfmt keys,
+non-finite numbers and integers that a parser cannot represent exactly
+also fall back to text. TOML dates and times use the browser's Temporal
+API to preserve submillisecond precision. Records with leap seconds or
+dates and times the browser cannot represent stay as text. These limits
+do not change JSON parsing.
 
 ### Security
 

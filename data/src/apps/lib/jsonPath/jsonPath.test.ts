@@ -10,10 +10,33 @@ const data = {
 };
 
 describe("queryNodes", () => {
+  it.each([null, false, 0, ""])("keeps the root value %j", (value) => {
+    expect(queryNodes(value, "$")).toEqual([{ path: ["$"], value }]);
+    expect(queryNodes(value, "$.missing")).toEqual([]);
+  });
+
   it("returns values with their path arrays", () => {
     expect(queryNodes(data, "$.store.book[*].title")).toEqual([
       { path: ["$", "store", "book", 0, "title"], value: "A" },
       { path: ["$", "store", "book", 1, "title"], value: "B" },
+    ]);
+  });
+
+  it("keeps numeric object keys exact and uses numbers only for array indexes", () => {
+    const records = [{ "00042": "red", "9007199254740993": "blue" }];
+    expect(queryNodes(records, "$[0].*")).toEqual([
+      { path: ["$", 0, "00042"], value: "red" },
+      { path: ["$", 0, "9007199254740993"], value: "blue" },
+    ]);
+    expect(queryNodes({ "1": ["first"] }, "$.*[0]")).toEqual([
+      { path: ["$", "1", 0], value: "first" },
+    ]);
+  });
+
+  it("preserves punctuation within path segments", () => {
+    const key = "a/b~1[0]'x";
+    expect(queryNodes({ [key]: 5 }, "$.*")).toEqual([
+      { path: ["$", key], value: 5 },
     ]);
   });
 
