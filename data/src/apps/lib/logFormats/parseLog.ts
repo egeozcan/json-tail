@@ -95,10 +95,21 @@ function normalize(data: unknown): unknown {
     ) {
       throw new Error("Unrepresentable number");
     }
-    if (value instanceof Date) return value.toISOString();
     if (Array.isArray(value))
       return value.map((item) => convert(item, depth + 1));
     if (typeof value === "object" && value !== null) {
+      if (typeof Temporal !== "undefined") {
+        if (value instanceof Temporal.ZonedDateTime) {
+          return value.toString({ timeZoneName: "never" });
+        }
+        if (
+          value instanceof Temporal.PlainDate ||
+          value instanceof Temporal.PlainTime ||
+          value instanceof Temporal.PlainDateTime
+        ) {
+          return value.toString();
+        }
+      }
       return Object.fromEntries(
         Object.entries(value).map(([key, item]) => [
           key,
@@ -117,7 +128,13 @@ const parsers: Record<Alternative, (text: string) => unknown> = {
   JSON5: (text) => JSON5.parse(text),
   YAML: parseYaml,
   TOML: (text) => {
-    const table = parseToml(text, { integersAsBigInt: "asNeeded", maxDepth });
+    // Legacy Date normalizes invalid dates and drops submillisecond digits.
+    // Without Temporal, records containing dates fall back to their source.
+    const table = parseToml(text, {
+      integersAsBigInt: "asNeeded",
+      useLegacyDate: false,
+      maxDepth,
+    });
     return Object.keys(table).length ? table : undefined;
   },
   logfmt: parseLogfmt,
@@ -148,13 +165,15 @@ function candidates(input: string): Alternative[] {
   if (/^(?:[\[{']|\/[*/])/.test(input)) formats.push("JSON5");
 
   if (input.includes("=")) {
-    // A compact pair like count=42 is valid in both formats. Prefer logfmt
-    // for a single line and TOML for multiline documents and section headers.
-    const compact = /^[\p{L}\d_.@-]+=/u.test(input);
-    const multiline = /[\r\n]/.test(input);
-    if (compact && !multiline) formats.push("logfmt");
+    // Prefer logfmt for count=42, TOML for multiline assignments and
+    // literals. A bracketed value can still be logfmt, e.g. an IPv6 peer.
+    const key = /^[\p{L}\d_.@-]+=/u.exec(input);
+    const value = key ? input.slice(key[0].length) : "";
+    const tomlFirst = /[\r\n]/.test(input) || /^['\[{]/.test(value);
+    const unfinished = /^(?:'[^']*|\[[^\]]*|\{[^}]*)$/.test(value);
+    if (key && !tomlFirst) formats.push("logfmt");
     if (!input.startsWith("{")) formats.push("TOML");
-    if (compact && multiline) formats.push("logfmt");
+    if (key && tomlFirst && !unfinished) formats.push("logfmt");
   }
   if (looksLikeYaml(input)) formats.push("YAML");
   return formats;

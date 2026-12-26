@@ -66,8 +66,10 @@ the original text stays visible.
 
 Some inputs fit more than one format. Auto reads `count=42` as logfmt
 (the string `"42"`) and `count = 42` as TOML (the number `42`). It prefers
-TOML for valid multiline assignments. Short log prefixes such as `[INFO]`
-and `Error: timeout` stay as text unless you choose YAML.
+TOML for valid multiline assignments and arrays such as `flags=[2,4]`.
+Select logfmt to read the brackets as part of the string. Short log
+prefixes such as `[INFO]` and `Error: timeout` stay as text unless you
+choose YAML.
 
 **Copy log** and **Download log** keep the original record, including
 comments and whitespace, even under a JSONPath filter. Downloads use
@@ -78,7 +80,9 @@ Alternative formats fall back to text above 262,144 UTF-16 code units,
 64 levels of nesting or 10,000 values. YAML aliases, custom tags and
 streams of multiple documents are unsupported. Duplicate logfmt keys,
 non-finite numbers and integers that a parser cannot represent exactly
-also fall back to text. These limits do not change JSON parsing.
+also fall back to text. TOML dates and times use the browser's Temporal
+API to preserve submillisecond precision. If it is unavailable, records
+with those values stay as text. These limits do not change JSON parsing.
 
 ### Security
 

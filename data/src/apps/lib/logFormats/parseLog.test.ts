@@ -60,12 +60,11 @@ describe("parseLog", () => {
     ['user={name="Ada", id=3}', "TOML", { user: { name: "Ada", id: 3 } }],
     ["items=[1, 2]", "TOML", { items: [1, 2] }],
     [
-      '[user]\nid=9223372036854775807\nbirth = 1985-04-12\nmsg = """\nfirst\nsecond"""',
+      '[user]\nid=9223372036854775807\nmsg = """\nfirst\nsecond"""',
       "TOML",
       {
         user: {
           id: 9223372036854775807n,
-          birth: "1985-04-12",
           msg: "first\nsecond",
         },
       },
@@ -92,10 +91,47 @@ describe("parseLog", () => {
       },
     ],
     ["msg= level=info", "logfmt", { msg: "", level: "info" }],
+    [
+      "level=info peer=[2001:db8::1]:443 msg=connected",
+      "logfmt",
+      { level: "info", peer: "[2001:db8::1]:443", msg: "connected" },
+    ],
+    ["peer=[2001:db8::1]:443", "logfmt", { peer: "[2001:db8::1]:443" }],
+    ["flags=[2,4,8]", "TOML", { flags: [2, 4, 8] }],
     ["msg=can't", "logfmt", { msg: "can't" }],
     ["msg='literal'", "TOML", { msg: "literal" }],
   ] as const)("parses %s as %s", (text, format, data) => {
     expect(parseLog(text)).toEqual({ format, data });
+  });
+
+  it("preserves TOML times to nanoseconds, or the source without Temporal", () => {
+    const text =
+      "[user]\nbirth = 1985-04-12\nat = 12:34:56.123456789\nupdated = 2026-02-28T15:23:01.123456+05:30";
+    if (!("Temporal" in globalThis)) {
+      expect(parseLog(text)).toEqual({ format: "Text", data: text });
+      return;
+    }
+    expect(parseLog(text)).toEqual({
+      format: "TOML",
+      data: {
+        user: {
+          birth: "1985-04-12",
+          at: "12:34:56.123456789",
+          updated: "2026-02-28T15:23:01.123456+05:30",
+        },
+      },
+    });
+  });
+
+  it("keeps dates readable on browsers without Temporal", () => {
+    const text = "timestamp = 2026-02-28T15:23:01.123456Z";
+    vi.stubGlobal("Temporal", undefined);
+    try {
+      expect(parseLog(text)).toEqual({ format: "Text", data: text });
+      expect(parseLog("id = 42")).toEqual({ format: "TOML", data: { id: 42 } });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("can override an ambiguous format, or view the exact source", () => {
@@ -120,6 +156,10 @@ describe("parseLog", () => {
       data: { TypeError: "invalid" },
     });
     expect(parseLog("true", "logfmt").format).toBe("Text");
+    expect(parseLog("flags=[2,4,8] ctx={ok} label='raw'", "logfmt")).toEqual({
+      format: "logfmt",
+      data: { flags: "[2,4,8]", ctx: "{ok}", label: "'raw'" },
+    });
   });
 
   it.each([
@@ -150,6 +190,8 @@ describe("parseLog", () => {
     "level: warn\nlevel: info",
     "[config]\nkey = [1,",
     "items=[1,",
+    "label='unfinished",
+    "timestamp = 2026-02-29",
     "x = NaN",
     "value = inf",
     "{id: 9007199254740993}",

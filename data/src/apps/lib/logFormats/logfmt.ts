@@ -15,11 +15,6 @@ export function parseLogfmt(text: string) {
       return undefined;
     }
     const [, key, quoted, bare] = match;
-    // Let TOML handle literal strings, arrays and inline tables, including
-    // rejecting unfinished ones. An apostrophe inside a word is fine.
-    if (bare !== undefined && /^['\[{]/.test(bare)) {
-      return undefined;
-    }
     fields[key] = quoted === undefined ? bare : JSON.parse('"' + quoted + '"');
   }
 
