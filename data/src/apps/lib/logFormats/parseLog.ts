@@ -47,7 +47,12 @@ function parseYaml(text: string) {
     // Check keys with a Set below instead of comparing every pair of keys.
     uniqueKeys: false,
   });
-  if (doc.errors.length || doc.warnings.length || !isCollection(doc.contents)) {
+  if (
+    doc.errors.length ||
+    doc.warnings.length ||
+    doc.directives.yaml.version !== "1.2" ||
+    !isCollection(doc.contents)
+  ) {
     return undefined;
   }
   visit(doc, {
@@ -98,6 +103,9 @@ function normalize(data: unknown): unknown {
     if (Array.isArray(value))
       return value.map((item) => convert(item, depth + 1));
     if (typeof value === "object" && value !== null) {
+      // Older browsers can identify TOML dates, but Date would silently
+      // lose submillisecond digits and normalize invalid calendar dates.
+      if (value instanceof Date) throw new Error("Unsupported date");
       if (typeof Temporal !== "undefined") {
         if (value instanceof Temporal.ZonedDateTime) {
           return value.toString({ timeZoneName: "never" });
@@ -124,16 +132,15 @@ function normalize(data: unknown): unknown {
 
 type Alternative = Exclude<LogFormat, "JSON" | "Text">;
 
-const parsers: Record<Alternative, (text: string) => unknown> = {
+const tomlOptions = { integersAsBigInt: "asNeeded", maxDepth } as const;
+
+const parsers: Record<Alternative, (text: string, auto: boolean) => unknown> = {
   JSON5: (text) => JSON5.parse(text),
   YAML: parseYaml,
   TOML: (text) => {
-    // Legacy Date normalizes invalid dates and drops submillisecond digits.
-    // Without Temporal, records containing dates fall back to their source.
     const table = parseToml(text, {
-      integersAsBigInt: "asNeeded",
-      useLegacyDate: false,
-      maxDepth,
+      ...tomlOptions,
+      useLegacyDate: typeof Temporal === "undefined",
     });
     return Object.keys(table).length ? table : undefined;
   },
@@ -170,10 +177,9 @@ function candidates(input: string): Alternative[] {
     const key = /^[\p{L}\d_.@-]+=/u.exec(input);
     const value = key ? input.slice(key[0].length) : "";
     const tomlFirst = /[\r\n]/.test(input) || /^['\[{]/.test(value);
-    const unfinished = /^(?:'[^']*|\[[^\]]*|\{[^}]*)$/.test(value);
     if (key && !tomlFirst) formats.push("logfmt");
     if (!input.startsWith("{")) formats.push("TOML");
-    if (key && tomlFirst && !unfinished) formats.push("logfmt");
+    if (key && tomlFirst) formats.push("logfmt");
   }
   if (looksLikeYaml(input)) formats.push("YAML");
   return formats;
@@ -198,12 +204,21 @@ export function parseLog(
   for (const format of formats) {
     let data: unknown;
     try {
-      data = parsers[format](text);
+      data = parsers[format](text, choice === "Auto");
     } catch {
       continue;
     }
     if (data !== undefined) {
       try {
+        if (format === "TOML") {
+          // Temporal clamps leap seconds to 59. Validate a copy with an
+          // impossible time so TOML rejects actual leap seconds while
+          // allowing the same characters in strings and comments.
+          const check = text.replace(/\d\d:\d\d:60(?!\d)/g, "00:00:61");
+          if (check !== text) {
+            parseToml(check, { ...tomlOptions, useLegacyDate: false });
+          }
+        }
         return { format, data: normalize(data) };
       } catch {
         // A successful parse with unsupported values must not be reinterpreted.

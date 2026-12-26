@@ -1,9 +1,18 @@
+// In Auto, don't turn an unfinished or deeply nested TOML literal into a
+// string. Simple bracketed values such as [2001:db8::1]:443 are valid logs.
+function looksLikeTomlFragment(value: string) {
+  if (value.startsWith("[")) return !/^\[[^\[\]]*\][^\[\]]*$/.test(value);
+  if (value.startsWith("{")) return !/^\{[^{}]*\}$/.test(value);
+  if (value.startsWith("'")) return !/^'[^']*'$/.test(value);
+  return false;
+}
+
 /**
  * A complete logfmt record, never a partial match in arbitrary prose.
  * Sticky matching makes every token start where the previous one ended.
  * Values stay strings, so e.g. trace=00042 keeps its leading zeros.
  */
-export function parseLogfmt(text: string) {
+export function parseLogfmt(text: string, auto: boolean) {
   const pair =
     /([^\s="'{}\[\],]+)=(?:"((?:[^"\\\r\n]|\\.)*)"|([^\s"]*))(?=\s|$)\s*/y;
   const fields: Record<string, string> = Object.create(null);
@@ -15,6 +24,7 @@ export function parseLogfmt(text: string) {
       return undefined;
     }
     const [, key, quoted, bare] = match;
+    if (auto && bare && looksLikeTomlFragment(bare)) return undefined;
     fields[key] = quoted === undefined ? bare : JSON.parse('"' + quoted + '"');
   }
 

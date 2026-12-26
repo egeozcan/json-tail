@@ -22,6 +22,11 @@ describe("parseLog", () => {
     ],
     ["/* note */ [1, 2,]", "JSON5", [1, 2]],
     ["level: warn", "YAML", { level: "warn" }],
+    [
+      "%YAML 1.2\n---\nenabled: yes\ncount: 010",
+      "YAML",
+      { enabled: "yes", count: 10 },
+    ],
     ["error:\n  name: Timeout", "YAML", { error: { name: "Timeout" } }],
     ["error: true\nmsg: retry", "YAML", { error: true, msg: "retry" }],
     ["msg: |\n  at home\n  at work\n", "YAML", { msg: "at home\nat work\n" }],
@@ -100,6 +105,7 @@ describe("parseLog", () => {
     ["flags=[2,4,8]", "TOML", { flags: [2, 4, 8] }],
     ["msg=can't", "logfmt", { msg: "can't" }],
     ["msg='literal'", "TOML", { msg: "literal" }],
+    ['msg = "time 23:59:60Z"', "TOML", { msg: "time 23:59:60Z" }],
   ] as const)("parses %s as %s", (text, format, data) => {
     expect(parseLog(text)).toEqual({ format, data });
   });
@@ -124,14 +130,24 @@ describe("parseLog", () => {
   });
 
   it("keeps dates readable on browsers without Temporal", () => {
-    const text = "timestamp = 2026-02-28T15:23:01.123456Z";
     vi.stubGlobal("Temporal", undefined);
     try {
-      expect(parseLog(text)).toEqual({ format: "Text", data: text });
+      for (const text of [
+        "timestamp = 2026-02-28T15:23:01.123456Z",
+        'timestamp=2026-03-04\nlevel="error"',
+      ]) {
+        expect(parseLog(text)).toEqual({ format: "Text", data: text });
+      }
       expect(parseLog("id = 42")).toEqual({ format: "TOML", data: { id: 42 } });
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("does not interpret a YAML 1.1 document with YAML 1.2 rules", () => {
+    const text = "%YAML 1.1\n---\nenabled: yes\ncount: 010";
+    expect(parseLog(text)).toEqual({ format: "Text", data: text });
+    expect(parseLog(text, "YAML")).toEqual({ format: "Text", data: text });
   });
 
   it("can override an ambiguous format, or view the exact source", () => {
@@ -190,8 +206,14 @@ describe("parseLog", () => {
     "level: warn\nlevel: info",
     "[config]\nkey = [1,",
     "items=[1,",
+    "items=[[1]",
+    'level="info"\nitems=[1,',
+    "level=info\nitems={a={b=1}",
+    'level="info"\nlabel=\'unfinished',
     "label='unfinished",
     "timestamp = 2026-02-29",
+    "timestamp = 2016-12-31T23:59:60Z",
+    "time = 23:59:60.123",
     "x = NaN",
     "value = inf",
     "{id: 9007199254740993}",
@@ -238,6 +260,7 @@ describe("parseLog", () => {
       "msg=" + huge,
       "a: " + "[".repeat(150) + "ok" + "]".repeat(150),
       "a = " + "[".repeat(100) + "0" + "]".repeat(100),
+      "items=" + "[".repeat(65) + "0" + "]".repeat(65),
       "{a:" + "[".repeat(100) + "0" + "]".repeat(100) + "}",
       "list: [" + "x,".repeat(10_001) + "]",
     ]) {

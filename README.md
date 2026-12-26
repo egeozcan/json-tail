@@ -60,16 +60,17 @@ the original text stays visible.
 | ------ | --------------------------- |
 | JSON | Tried first, including scalar values and large integer IDs. |
 | JSON5 | Allows comments, unquoted keys, single quotes and trailing commas. |
-| YAML | Reads a single mapping or sequence. Use `$.user.name` on the third line. |
+| YAML | Reads a single YAML 1.2 mapping or sequence. Use `$.user.name` on the third line. |
 | TOML | Handles tables, arrays and dotted keys. Dates and times display as strings. |
 | logfmt | Reads space-separated `key=value` pairs as strings. Use double quotes for spaces and JSON escapes. Dots are literal, so use `$['user.id']` on the last line. |
 
 Some inputs fit more than one format. Auto reads `count=42` as logfmt
 (the string `"42"`) and `count = 42` as TOML (the number `42`). It prefers
 TOML for valid multiline assignments and arrays such as `flags=[2,4]`.
-Select logfmt to read the brackets as part of the string. Short log
-prefixes such as `[INFO]` and `Error: timeout` stay as text unless you
-choose YAML.
+Auto accepts simple bracketed logfmt values such as `peer=[::1]:443` but
+leaves unfinished or nested literals to TOML. Select logfmt to read
+brackets as part of the string. Short log prefixes such as `[INFO]` and
+`Error: timeout` stay as text unless you choose YAML.
 
 **Copy log** and **Download log** keep the original record, including
 comments and whitespace, even under a JSONPath filter. Downloads use
@@ -77,12 +78,13 @@ comments and whitespace, even under a JSONPath filter. Downloads use
 when you filter structured records.
 
 Alternative formats fall back to text above 262,144 UTF-16 code units,
-64 levels of nesting or 10,000 values. YAML aliases, custom tags and
-streams of multiple documents are unsupported. Duplicate logfmt keys,
+64 levels of nesting or 10,000 values. YAML 1.1 directives, aliases, custom
+tags and streams of multiple documents are unsupported. Duplicate logfmt keys,
 non-finite numbers and integers that a parser cannot represent exactly
 also fall back to text. TOML dates and times use the browser's Temporal
-API to preserve submillisecond precision. If it is unavailable, records
-with those values stay as text. These limits do not change JSON parsing.
+API to preserve submillisecond precision. Records with leap seconds or
+dates and times the browser cannot represent stay as text. These limits
+do not change JSON parsing.
 
 ### Security
 
